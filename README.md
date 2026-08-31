@@ -8,6 +8,12 @@
 - `medicine-admin-vue3`：Vue 3 + JavaScript + Vue CLI 的管理端 PC 网页。
 - `medicine-user-vue3`：Vue 3 + JavaScript + Vue CLI 的用户端 PC 网页。
 - `contracts`：Java 与 Python AI 服务之间的 JSON 契约。
+- `docs`：项目背景、需求、流程、数据库、接口、Agent 与其他设计文档。
+
+## 项目文档
+
+设计文档已按主题拆分，统一入口为 [docs/README.md](docs/README.md)。原
+[AI药品外卖项目实现文档.md](AI药品外卖项目实现文档.md) 作为兼容索引保留。
 
 ## 后端快速验证
 
