@@ -30,7 +30,9 @@ GET http://localhost:8080/api/common/health
 
 ## 数据库与基础 CRUD
 
-当前 MVP 使用 MySQL 8 数据库 `zysd`，包含 16 张核心表。初始化脚本位于：
+当前可执行的 V001 仍是 16 表过渡实现；确认后的目标设计为 14 表，将品牌和当前说明书
+合并到 `drug_spu`。迁移差异和 14 表完整结构参见 [数据库设计](docs/04-数据库设计.md)。
+当前初始化脚本位于：
 
 ```text
 medicine-server/src/main/resources/sql/migration/V001__init_zysd_schema.sql
@@ -46,7 +48,7 @@ $env:SPRING_PROFILES_ACTIVE='dev'
 mvn -pl medicine-server -am spring-boot:run
 ```
 
-16 类资源均提供 MyBatis-Plus 基础 CRUD，统一形式如下：
+过渡实现中的 16 类资源均提供 MyBatis-Plus 基础 CRUD，统一形式如下：
 
 ```text
 POST   /api/admin/{resource}

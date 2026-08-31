@@ -2,7 +2,11 @@
 
 数据库名称为 `zysd`。初始化脚本：
 
-- `V001__init_zysd_schema.sql`：创建数据库和当前 MVP 所需的 16 张核心表。
+- `V001__init_zysd_schema.sql`：创建数据库和当前过渡实现使用的 16 张核心表。
+
+确认后的目标结构为 14 表：`drug_brand` 合并到 `drug_spu.brand_name`，`drug_instruction`
+合并到 `drug_spu.instruction_json`。V001 已经执行过，不能直接改写；正式调整时应新增迁移脚本，
+完成数据回填和代码适配后再移除两张过渡表。完整方案参见 `docs/04-数据库设计.md`。
 
 脚本面向 MySQL 8.0+，使用 `utf8mb4` 和 InnoDB。脚本通过 `CREATE DATABASE/TABLE IF NOT EXISTS`
 支持安全重复执行，但不会修改已存在表的结构。完整设计中的细粒度权限、文件对象、
