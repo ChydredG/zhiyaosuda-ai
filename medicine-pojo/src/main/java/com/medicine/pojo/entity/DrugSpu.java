@@ -27,21 +27,23 @@ public class DrugSpu implements IdentifiableEntity {
     private String spuCode;
     private String genericName;
     private String tradeName;
-    private Long brandId;
-    private Long categoryId;
+    private String brandName;
     private String approvalNumber;
     private String manufacturer;
-    private String drugType;
+    private String otcType;
     private String dosageForm;
     @TableField(typeHandler = JacksonTypeHandler.class)
     private JsonNode activeIngredients;
-    private String indicationsSummary;
-    private String contraindicationsSummary;
+    private String indications;
+    private String contraindications;
+    private String dosage;
+    private String adverseReactions;
+    private String interactions;
+    private String precautions;
+    private String specialPopulations;
+    private String instructionFullText;
     private String storageCondition;
     private String searchKeywords;
-    private String mainImageUrl;
-    @TableField(typeHandler = JacksonTypeHandler.class)
-    private JsonNode detailImages;
     private String status;
     private Integer sort;
     private Long salesCount;

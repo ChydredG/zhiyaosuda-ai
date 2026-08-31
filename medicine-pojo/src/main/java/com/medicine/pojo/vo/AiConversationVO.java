@@ -19,7 +19,6 @@ public class AiConversationVO {
     private String status;
     private String riskLevel;
     private String modelName;
-    private Integer useHealthProfile;
     private LocalDateTime lastMessageTime;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

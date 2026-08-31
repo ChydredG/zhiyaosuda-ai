@@ -17,8 +17,8 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName("sys_employee")
-public class SysEmployee implements IdentifiableEntity {
+@TableName("admin_user")
+public class AdminUser implements IdentifiableEntity {
 
     @TableId(type = IdType.AUTO)
     private Long id;
@@ -30,7 +30,6 @@ public class SysEmployee implements IdentifiableEntity {
     private String phone;
     private String email;
     private String avatarUrl;
-    private String roleCode;
     private Integer status;
     private LocalDateTime lastLoginTime;
     private LocalDateTime createTime;

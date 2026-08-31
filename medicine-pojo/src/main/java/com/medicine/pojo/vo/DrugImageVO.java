@@ -11,13 +11,12 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class DrugBrandVO {
+public class DrugImageVO {
     private Long id;
-    private String name;
-    private String logoUrl;
-    private String description;
+    private Long spuId;
+    private Long skuId;
+    private String imageUrl;
+    private String imageType;
     private Integer sort;
-    private Integer status;
     private LocalDateTime createTime;
-    private LocalDateTime updateTime;
 }

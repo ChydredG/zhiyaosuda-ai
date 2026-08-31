@@ -18,6 +18,5 @@ public class AiConversationDTO {
     private String status;
     private String riskLevel;
     private String modelName;
-    private Integer useHealthProfile;
     private LocalDateTime lastMessageTime;
 }

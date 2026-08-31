@@ -9,10 +9,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class DrugBrandDTO {
-    private String name;
-    private String logoUrl;
-    private String description;
-    private Integer sort;
-    private Integer status;
+public class DrugCategoryRelationDTO {
+    private Long spuId;
+    private Long categoryId;
 }

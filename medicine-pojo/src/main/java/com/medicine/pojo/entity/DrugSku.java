@@ -29,6 +29,9 @@ public class DrugSku implements IdentifiableEntity {
     private String packageUnit;
     private BigDecimal salePrice;
     private BigDecimal marketPrice;
+    private Integer stockQuantity;
+    private Integer lockedQuantity;
+    private Integer warningThreshold;
     private Integer minPurchaseQuantity;
     private Integer maxPurchaseQuantity;
     private Integer status;

@@ -20,10 +20,6 @@
       "minLength": 1,
       "maxLength": 2000
     },
-    "healthProfileAuthorized": {
-      "type": "boolean",
-      "default": false
-    },
     "recentMessages": {
       "type": "array",
       "maxItems": 20,

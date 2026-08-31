@@ -17,11 +17,11 @@ public class OrderItemVO {
     private Long orderId;
     private Long spuId;
     private Long skuId;
-    private String spuName;
+    private String drugName;
     private String skuSpecification;
     private String approvalNumber;
     private String manufacturer;
-    private String drugType;
+    private String otcType;
     private String imageUrl;
     private BigDecimal unitPrice;
     private Integer quantity;
