@@ -1,0 +1,41 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: medicine-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: zysd
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - medicine-mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    container_name: medicine-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - medicine-redis-data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: medicine-minio
+    environment:
+      MINIO_ROOT_USER: medicine
+      MINIO_ROOT_PASSWORD: medicine123
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - medicine-minio-data:/data
+
+volumes:
+  medicine-mysql-data:
+  medicine-redis-data:
+  medicine-minio-data:
