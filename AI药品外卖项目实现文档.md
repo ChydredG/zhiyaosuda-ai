@@ -1,7 +1,7 @@
 # AI 药品外卖项目实现文档
 
 > 项目暂定名：智药速达（Medicine Delivery）
-> 文档版本：v1.3
+> 文档版本：v1.4
 > 文档日期：2026-08-31
 > 项目性质：个人求职作品集、虚拟业务项目
 > 后续代码目录：`D:\工作agent\medicine`
@@ -365,6 +365,7 @@ D:\工作agent\medicine
 截至 2026-08-31，`medicine-platform` 已不再是纯占位骨架：
 
 - `medicine-pojo/entity` 已包含当前 16 张 MVP 表对应的 Lombok 实体类；
+- `medicine-pojo/dto`、`medicine-pojo/vo` 已包含 16 组接口 DTO/VO 以及统一分页 `PageVO`；
 - `medicine-server/mapper` 已包含基于 `BaseMapper` 的 MyBatis-Plus Mapper；
 - `medicine-server/service` 和 `service/impl` 已包含基于 `IService`、`ServiceImpl` 的服务层；
 - `medicine-server/controller/admin` 已为 16 类资源提供统一基础 CRUD；
@@ -1756,6 +1757,12 @@ Redis 数据不视为业务真相，核心数据仍以 MySQL 为准。
 
 当前已为 16 张 MVP 表实现统一的管理端基础 CRUD。每个资源均提供：
 
+接口对象已按职责拆分：Controller 的新增和修改请求只接收对应 `DTO`，Service/Mapper 只处理
+Entity，查询和写入结果转换为对应 `VO` 后返回。DTO 不提供主键、逻辑删除和审计时间字段，
+VO 不暴露密码哈希及逻辑删除字段；分页响应使用项目自己的 `PageVO<VO>`，不向前端泄露
+MyBatis-Plus 的 `IPage<Entity>`。当前同名字段转换由 `BaseCrudController` 使用 Spring
+`BeanUtils` 统一完成，复杂聚合模型后续改为专用转换器或 MapStruct。
+
 | 方法 | 相对路径 | 功能 |
 | --- | --- | --- |
 | POST | `/` | 新增，数据库生成自增主键和默认字段 |
@@ -2644,7 +2651,7 @@ Python AI 服务：
 ## 11.1 阶段 0：项目初始化
 
 当前状态（2026-08-31）：已完成。数据库由 `zysd` 的 16 表 MVP 脚本初始化，Java 后端已完成
-对应 Lombok 实体、MyBatis-Plus Mapper/Service、分页和基础 CRUD；完整 RBAC、业务状态机及
+对应 Lombok Entity/DTO/VO、MyBatis-Plus Mapper/Service、分页和基础 CRUD；完整 RBAC、业务状态机及
 AI Agent 服务仍按后续阶段实施。
 
 交付内容：

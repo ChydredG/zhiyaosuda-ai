@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.medicine.common.result.Result;
 import com.medicine.pojo.entity.IdentifiableEntity;
+import com.medicine.pojo.vo.PageVO;
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,48 +15,72 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
  * 统一提供基础新增、按 ID 查询、分页、修改和删除接口。
  * 复杂业务动作仍应在各领域 Controller/Service 中单独实现。
  */
-public abstract class BaseCrudController<T extends IdentifiableEntity> {
+public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
 
     private static final long MAX_PAGE_SIZE = 100L;
 
-    private final IService<T> service;
+    private final IService<E> service;
+    private final Class<E> entityClass;
+    private final Class<V> voClass;
 
-    protected BaseCrudController(IService<T> service) {
+    protected BaseCrudController(IService<E> service, Class<E> entityClass, Class<V> voClass) {
         this.service = service;
+        this.entityClass = entityClass;
+        this.voClass = voClass;
     }
 
     @PostMapping
-    public Result<T> create(@RequestBody T entity) {
+    public Result<V> create(@RequestBody D dto) {
+        E entity = toEntity(dto);
         entity.setId(null);
-        return service.save(entity) ? Result.success(entity) : Result.error("新增失败");
+        if (!service.save(entity)) {
+            return Result.error("新增失败");
+        }
+        return Result.success(toVo(service.getById(entity.getId())));
     }
 
     @GetMapping("/{id}")
-    public Result<T> getById(@PathVariable Long id) {
-        T entity = service.getById(id);
-        return entity == null ? Result.error("数据不存在") : Result.success(entity);
+    public Result<V> getById(@PathVariable Long id) {
+        E entity = service.getById(id);
+        return entity == null ? Result.error("数据不存在") : Result.success(toVo(entity));
     }
 
     @GetMapping("/page")
-    public Result<IPage<T>> page(
+    public Result<PageVO<V>> page(
             @RequestParam(defaultValue = "1") long current,
             @RequestParam(defaultValue = "20") long size) {
         long safeCurrent = Math.max(current, 1L);
         long safeSize = Math.min(Math.max(size, 1L), MAX_PAGE_SIZE);
-        return Result.success(service.page(new Page<T>(safeCurrent, safeSize)));
+        IPage<E> entityPage = service.page(new Page<E>(safeCurrent, safeSize));
+        List<V> records = entityPage.getRecords().stream()
+                .map(this::toVo)
+                .collect(Collectors.toList());
+        return Result.success(PageVO.<V>builder()
+                .current(entityPage.getCurrent())
+                .size(entityPage.getSize())
+                .total(entityPage.getTotal())
+                .pages(entityPage.getPages())
+                .records(records)
+                .build());
     }
 
     @PutMapping("/{id}")
-    public Result<T> update(@PathVariable Long id, @RequestBody T entity) {
+    public Result<V> update(@PathVariable Long id, @RequestBody D dto) {
         if (service.getById(id) == null) {
             return Result.error("数据不存在");
         }
+        E entity = toEntity(dto);
         entity.setId(id);
-        return service.updateById(entity) ? Result.success(service.getById(id)) : Result.error("修改失败");
+        return service.updateById(entity)
+                ? Result.success(toVo(service.getById(id)))
+                : Result.error("修改失败，数据可能已被其他请求更新");
     }
 
     @DeleteMapping("/{id}")
@@ -63,5 +89,17 @@ public abstract class BaseCrudController<T extends IdentifiableEntity> {
             return Result.error("数据不存在");
         }
         return service.removeById(id) ? Result.success() : Result.error("删除失败");
+    }
+
+    private E toEntity(D dto) {
+        E entity = BeanUtils.instantiateClass(entityClass);
+        BeanUtils.copyProperties(dto, entity);
+        return entity;
+    }
+
+    private V toVo(E entity) {
+        V vo = BeanUtils.instantiateClass(voClass);
+        BeanUtils.copyProperties(entity, vo);
+        return vo;
     }
 }
