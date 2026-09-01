@@ -6,11 +6,14 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class DrugSpuDTO {
+    private List<Long> categoryIds;
     private String spuCode;
     private String genericName;
     private String tradeName;

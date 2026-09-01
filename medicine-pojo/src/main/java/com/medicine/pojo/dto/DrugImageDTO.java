@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 public class DrugImageDTO {
     private Long spuId;
     private Long skuId;
-    private String imageUrl;
     private String imageType;
     private Integer sort;
 }

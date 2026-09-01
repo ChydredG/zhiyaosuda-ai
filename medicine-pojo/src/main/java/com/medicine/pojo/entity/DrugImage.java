@@ -1,6 +1,7 @@
 package com.medicine.pojo.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -21,7 +22,11 @@ public class DrugImage implements IdentifiableEntity {
     private Long id;
     private Long spuId;
     private Long skuId;
-    private String imageUrl;
+    @TableField(select = false)
+    private byte[] imageData;
+    private String contentType;
+    private String originalName;
+    private Long fileSize;
     private String imageType;
     private Integer sort;
     private LocalDateTime createTime;

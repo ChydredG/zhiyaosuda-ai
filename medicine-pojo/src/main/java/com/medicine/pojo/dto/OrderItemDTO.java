@@ -20,7 +20,6 @@ public class OrderItemDTO {
     private String approvalNumber;
     private String manufacturer;
     private String otcType;
-    private String imageUrl;
     private BigDecimal unitPrice;
     private Integer quantity;
     private BigDecimal subtotalAmount;

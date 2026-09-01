@@ -9,10 +9,13 @@
     </el-aside>
     <el-container>
       <el-header class="header">
-        <span>AI 药品外卖项目</span>
-        <el-tag type="success">骨架阶段</el-tag>
+        <span>智药速达</span>
+        <el-tag type="success">前后端联调中</el-tag>
       </el-header>
-      <el-main class="main-content">
+      <el-main
+        class="main-content"
+        :class="{ 'drug-main-content': $route.path === '/drugs' }"
+      >
         <router-view />
       </el-main>
     </el-container>

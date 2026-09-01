@@ -6,8 +6,17 @@ const http = axios.create({
 })
 
 http.interceptors.response.use(
-  response => response.data,
-  error => Promise.reject(error)
+  response => {
+    const result = response.data
+    if (result && typeof result.code !== 'undefined' && result.code !== 1) {
+      return Promise.reject(new Error(result.message || '请求失败'))
+    }
+    return result
+  },
+  error => {
+    const message = error.response?.data?.message || error.message || '网络请求失败'
+    return Promise.reject(new Error(message))
+  }
 )
 
 export default http

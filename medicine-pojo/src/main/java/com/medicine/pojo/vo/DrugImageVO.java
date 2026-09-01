@@ -15,7 +15,10 @@ public class DrugImageVO {
     private Long id;
     private Long spuId;
     private Long skuId;
-    private String imageUrl;
+    private String contentUrl;
+    private String contentType;
+    private String originalName;
+    private Long fileSize;
     private String imageType;
     private Integer sort;
     private LocalDateTime createTime;

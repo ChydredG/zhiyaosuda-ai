@@ -3,7 +3,7 @@
     <div class="page-title">
       <div>
         <h1>工作台</h1>
-        <p>后续在这里展示订单、库存、临期批次和 AI 质检统计。</p>
+        <p>后续在这里展示订单、SKU 库存预警和 AI 会话统计。</p>
       </div>
     </div>
     <el-row :gutter="20">
@@ -21,7 +21,7 @@
 const cards = [
   { label: '今日订单', value: '--' },
   { label: '在售药品', value: '--' },
-  { label: '临期批次', value: '--' },
+  { label: '库存预警', value: '--' },
   { label: 'AI 会话', value: '--' }
 ]
 </script>
