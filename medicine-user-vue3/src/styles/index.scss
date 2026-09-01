@@ -10,7 +10,7 @@
 html,
 body,
 #app {
-  min-width: 1100px;
+  min-width: 0;
   min-height: 100%;
   margin: 0;
   font-family: "Microsoft YaHei", Arial, sans-serif;
@@ -24,11 +24,14 @@ a {
 }
 
 .content-width {
-  width: 1200px;
+  width: min(1200px, calc(100% - 40px));
   margin: 0 auto;
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   height: 68px;
   background: #fff;
   border-bottom: 1px solid #e7ece9;
@@ -41,16 +44,50 @@ a {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-right: 56px;
   color: var(--brand-color);
   font-size: 23px;
   font-weight: 800;
 }
 
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  font-size: 17px;
+  background: linear-gradient(145deg, #1a9b73, #12694f);
+  border-radius: 10px;
+}
+
 .nav-links {
   display: flex;
+  align-items: stretch;
   flex: 1;
   gap: 32px;
+}
+
+.nav-links a,
+.nav-links button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  color: #596a64;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.nav-links a:hover,
+.nav-links button:hover {
+  color: var(--brand-color);
 }
 
 .nav-links .router-link-active {
@@ -60,6 +97,82 @@ a {
 
 .placeholder-link {
   color: #6f7c78;
+}
+
+.user-menu-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  color: #42564f;
+  background: #f3f8f6;
+  border: 1px solid #dce9e4;
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.user-avatar,
+.login-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(145deg, #1a9b73, #12694f);
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.login-intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: #f2faf7;
+  border-radius: 12px;
+}
+
+.login-logo {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  font-size: 20px;
+  border-radius: 13px;
+}
+
+.login-intro strong {
+  color: #23483c;
+  font-size: 17px;
+}
+
+.login-intro p {
+  margin: 5px 0 0;
+  color: #7a8b85;
+  font-size: 12px;
+}
+
+.code-input-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 10px;
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.login-agreement {
+  margin: 16px 0 0;
+  color: #9aa6a1;
+  font-size: 11px;
+  text-align: center;
 }
 
 .page-section {

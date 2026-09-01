@@ -12,6 +12,10 @@ spring:
   redis:
     host: ${MEDICINE_REDIS_HOST:127.0.0.1}
     port: ${MEDICINE_REDIS_PORT:6379}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
@@ -25,6 +29,10 @@ knife4j:
   enable: true
 
 medicine:
+  auth:
+    user-token-ttl-seconds: ${MEDICINE_USER_TOKEN_TTL_SECONDS:604800}
+  sms:
+    mock-enabled: ${MEDICINE_SMS_MOCK_ENABLED:true}
   ai:
     base-url: ${MEDICINE_AI_BASE_URL:http://127.0.0.1:8001}
     service-token: ${MEDICINE_AI_SERVICE_TOKEN:replace-me}
