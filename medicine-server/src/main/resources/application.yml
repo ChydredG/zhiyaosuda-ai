@@ -31,6 +31,7 @@ knife4j:
 medicine:
   auth:
     user-token-ttl-seconds: ${MEDICINE_USER_TOKEN_TTL_SECONDS:604800}
+    admin-token-ttl-seconds: ${MEDICINE_ADMIN_TOKEN_TTL_SECONDS:28800}
   sms:
     mock-enabled: ${MEDICINE_SMS_MOCK_ENABLED:true}
   ai:

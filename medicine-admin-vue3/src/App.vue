@@ -1,5 +1,6 @@
 <template>
-  <el-container class="app-shell">
+  <router-view v-if="$route.meta.public" />
+  <el-container v-else class="app-shell">
     <el-aside width="220px" class="sidebar">
       <div class="brand">智药速达管理端</div>
       <el-menu router :default-active="$route.path" class="menu">
@@ -10,7 +11,18 @@
     <el-container>
       <el-header class="header">
         <span>智药速达</span>
-        <el-tag type="success">前后端联调中</el-tag>
+        <el-dropdown @command="handleCommand">
+          <span class="admin-account">
+            {{ session.admin?.name || session.admin?.username || '管理员' }}
+            <span class="account-arrow">⌄</span>
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item disabled>{{ session.admin?.username || '已登录' }}</el-dropdown-item>
+              <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </el-header>
       <el-main
         class="main-content"
@@ -21,3 +33,7 @@
     </el-container>
   </el-container>
 </template>
+
+<script src="./app/App.js"></script>
+
+<style lang="scss" src="./app/App.scss"></style>
