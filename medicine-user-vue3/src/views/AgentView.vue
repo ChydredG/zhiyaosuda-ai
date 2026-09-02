@@ -40,8 +40,6 @@
   </section>
 </template>
 
-<script setup>
-import { ref } from 'vue'
+<script src="./agent/AgentView.js"></script>
 
-const message = ref('')
-</script>
+<style scoped lang="scss" src="./agent/AgentView.scss"></style>

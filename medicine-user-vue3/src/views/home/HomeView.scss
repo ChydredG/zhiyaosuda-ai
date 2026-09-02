@@ -1,0 +1,68 @@
+.catalog-page { padding: 30px 0 70px; }
+.catalog-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 26px; padding: 30px 36px; background: linear-gradient(120deg, #e7f7f0 0%, #f8fcfa 58%, #fff 100%); border: 1px solid #d8ece4; border-radius: 18px; }
+.catalog-heading h1 { margin: 7px 0 8px; color: #173c31; font-size: 30px; }
+.catalog-heading p { margin: 0; color: #6c7d77; }
+.eyebrow { color: #16805f; font-size: 13px; font-weight: 700; letter-spacing: 2px; }
+.drug-search { width: 360px; }
+.drug-search :deep(.el-input__wrapper) { padding: 5px 16px; border-radius: 22px; box-shadow: 0 0 0 1px #d6e5df inset; }
+.catalog-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
+.category-sidebar, .product-area { background: #fff; border: 1px solid #e5ece9; border-radius: 14px; }
+.category-sidebar { position: sticky; top: 88px; overflow: hidden; }
+.sidebar-title { display: flex; align-items: baseline; justify-content: space-between; padding: 20px; border-bottom: 1px solid #edf1ef; }
+.sidebar-title strong { color: #193d32; font-size: 17px; }
+.sidebar-title span, .product-toolbar span { color: #8b9994; font-size: 12px; }
+.category-option { display: flex; align-items: center; width: 100%; gap: 10px; padding: 13px 16px; color: #566861; text-align: left; background: transparent; border: 0; border-bottom: 1px solid #f1f3f2; cursor: pointer; transition: 0.2s ease; }
+.category-option:hover, .category-option.active { color: #157557; background: #edf8f3; }
+.category-option.active { box-shadow: inset 3px 0 #16805f; }
+.category-tree-list { position: relative; }
+.category-tree-enter-active, .category-tree-leave-active { max-height: 70px; overflow: hidden; transition: opacity 0.38s ease, transform 0.38s ease, max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), padding-top 0.42s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.category-tree-enter-from, .category-tree-leave-to { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; transform: translateY(-7px); }
+.category-tree-move { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.category-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; width: 30px; height: 30px; color: #16805f; font-size: 12px; font-weight: 700; background: #dff3ea; border-radius: 9px; }
+.category-label { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.category-label strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.category-label small { color: #9aa59f; font-size: 11px; }
+.category-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: #8da098; font-size: 20px; transition: transform 0.36s ease; }
+.category-toggle.has-children { color: #16805f; }
+.category-toggle.expanded { transform: rotate(90deg); }
+.product-area { min-height: 580px; padding: 20px; }
+.product-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 17px; border-bottom: 1px solid #edf1ef; }
+.product-toolbar h2 { margin: 0 0 5px; color: #1d3d34; font-size: 21px; }
+.sort-select { width: 145px; }
+.product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.product-card { overflow: hidden; background: #fff; border: 1px solid #e7ecea; border-radius: 12px; cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
+.product-card:hover { border-color: #c9e4da; box-shadow: 0 12px 28px rgb(24 93 73 / 10%); transform: translateY(-3px); }
+.product-image-wrap { position: relative; height: 190px; padding: 14px; background: linear-gradient(180deg, #fafcfb, #f4f8f6); }
+.product-image, .product-image-empty { width: 100%; height: 100%; }
+.product-image-empty { display: flex; align-items: center; justify-content: center; color: #9ba8a3; background: #f3f6f5; border-radius: 8px; }
+.otc-badge { position: absolute; top: 14px; left: 14px; padding: 5px 8px; color: #137254; font-size: 11px; font-weight: 700; background: rgb(230 247 239 / 94%); border-radius: 6px; }
+.stock-badge { position: absolute; top: 14px; right: 14px; padding: 5px 8px; color: #8b5b13; font-size: 11px; font-weight: 700; background: rgb(255 245 218 / 95%); border-radius: 6px; }
+.product-info { padding: 16px; }
+.product-info h3 { margin: 0 0 6px; overflow: hidden; color: #253b34; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.generic-name, .indication { margin: 0; color: #7b8984; font-size: 12px; }
+.indication { height: 36px; margin-top: 9px; overflow: hidden; line-height: 18px; }
+.specification { display: inline-block; max-width: 100%; margin-top: 12px; padding: 5px 8px; overflow: hidden; color: #64736e; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; background: #f3f6f5; border-radius: 5px; }
+.product-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 15px; }
+.price-block { color: #e55439; white-space: nowrap; }
+.price-block strong { font-size: 23px; }
+.price-block small { color: #8e9995; }
+.catalog-pagination { justify-content: center; margin-top: 26px; }
+.ai-floating-button { position: fixed; right: 30px; bottom: 28px; z-index: 20; display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; color: #fff; background: linear-gradient(145deg, #1a9b73, #12694f); border: 5px solid rgb(255 255 255 / 85%); border-radius: 50%; box-shadow: 0 10px 26px rgb(20 105 79 / 32%); cursor: pointer; }
+.ai-floating-button span, .ai-floating-button small { position: absolute; }
+.ai-floating-button span { top: 13px; font-size: 18px; font-weight: 800; }
+.ai-floating-button small { bottom: 10px; font-size: 10px; }
+.ai-chat-card { position: fixed; right: 28px; bottom: 26px; z-index: 30; display: flex; flex-direction: column; width: 370px; height: 510px; overflow: hidden; background: #fff; border: 1px solid #dce9e4; border-radius: 18px; box-shadow: 0 18px 54px rgb(29 70 57 / 22%); }
+.ai-chat-card header { display: flex; align-items: center; gap: 11px; padding: 16px; color: #fff; background: linear-gradient(120deg, #16805f, #1aa077); }
+.ai-avatar { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; font-weight: 800; background: rgb(255 255 255 / 18%); border-radius: 12px; }
+.ai-chat-card header > div:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.ai-chat-card header span { font-size: 11px; opacity: 0.82; }
+.ai-chat-card header button { color: #fff; font-size: 25px; background: transparent; border: 0; cursor: pointer; }
+.chat-messages { flex: 1; padding: 18px; overflow-y: auto; background: #f7faf9; }
+.chat-message { width: fit-content; max-width: 82%; margin-bottom: 12px; padding: 10px 12px; color: #4b5f58; font-size: 13px; line-height: 1.6; background: #fff; border-radius: 4px 13px 13px; box-shadow: 0 2px 8px rgb(34 80 66 / 6%); }
+.chat-message.user { margin-left: auto; color: #fff; background: #188563; border-radius: 13px 4px 13px 13px; }
+.chat-notice { padding: 7px 15px; color: #9b7a3b; font-size: 10px; text-align: center; background: #fff9e9; }
+.chat-composer { display: flex; gap: 9px; padding: 13px; border-top: 1px solid #edf1ef; }
+.chat-panel-enter-active, .chat-panel-leave-active { transition: opacity 0.22s ease, transform 0.22s ease; }
+.chat-panel-enter-from, .chat-panel-leave-to { opacity: 0; transform: translateY(18px) scale(0.92); transform-origin: right bottom; }
+@media (max-width: 960px) { .catalog-layout { grid-template-columns: 200px minmax(0, 1fr); } .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .catalog-heading { align-items: stretch; flex-direction: column; gap: 20px; } .drug-search { width: 100%; } }
+@media (max-width: 720px) { .catalog-layout { grid-template-columns: 1fr; } .category-sidebar { position: static; } .product-grid { grid-template-columns: 1fr; } .ai-chat-card { right: 12px; bottom: 12px; width: calc(100% - 24px); } }

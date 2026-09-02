@@ -30,7 +30,8 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/api/user/auth/sms-code",
                         "/api/user/auth/sms-login",
-                        "/api/user/catalog/**");
+                        "/api/user/catalog/**",
+                        "/api/user/drugs/**");
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/api/admin/**")
                 .excludePathPatterns("/api/admin/auth/login");

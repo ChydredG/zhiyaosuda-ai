@@ -1,18 +1,18 @@
 import http from './http'
 
-const resourcePaths = {
-  categories: 'drug-categories',
-  spus: 'drug-spus',
-  skus: 'drug-skus',
-  relations: 'drug-category-relations',
-  images: 'drug-images'
+async function categories() {
+  const response = await http.get('/user/catalog/categories')
+  return response.data || []
 }
 
-async function listAll(resource) {
-  const response = await http.get(`/admin/${resourcePaths[resource]}/page`, {
-    params: { current: 1, size: 100 }
-  })
-  return response.data?.records || []
+async function pageDrugs(params) {
+  const response = await http.get('/user/drugs', { params })
+  return response.data
 }
 
-export const catalogApi = { listAll }
+async function drugDetail(spuId) {
+  const response = await http.get(`/user/drugs/${spuId}`)
+  return response.data
+}
+
+export const catalogApi = { categories, pageDrugs, drugDetail }

@@ -1,6 +1,8 @@
 package com.medicine.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.medicine.pojo.entity.DrugSpu;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -22,4 +24,42 @@ public interface DrugSpuMapper extends BaseMapper<DrugSpu> {
             + "ORDER BY spu.sort ASC, spu.id DESC",
             "</script>"})
     List<DrugSpu> selectByCategoryIds(@Param("categoryIds") List<Long> categoryIds);
+
+    @Select({"<script>",
+            "SELECT spu.id FROM drug_spu spu ",
+            "WHERE spu.deleted = 0 AND spu.status = 'ON_SALE' ",
+            "AND EXISTS (SELECT 1 FROM drug_sku sku WHERE sku.spu_id = spu.id ",
+            "  AND sku.deleted = 0 AND sku.status = 1) ",
+            "AND EXISTS (SELECT 1 FROM drug_category_relation active_relation ",
+            "  INNER JOIN drug_category active_category ON active_category.id = active_relation.category_id ",
+            "  WHERE active_relation.spu_id = spu.id AND active_category.deleted = 0 AND active_category.status = 1) ",
+            "<if test='categoryIds != null and !categoryIds.isEmpty()'>",
+            "AND EXISTS (SELECT 1 FROM drug_category_relation category_relation ",
+            "  WHERE category_relation.spu_id = spu.id AND category_relation.category_id IN ",
+            "  <foreach collection='categoryIds' item='categoryId' open='(' separator=',' close=')'>",
+            "    #{categoryId}",
+            "  </foreach>) ",
+            "</if>",
+            "<foreach collection='keywordTerms' item='term'>",
+            "AND (spu.generic_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.trade_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.brand_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.spu_code LIKE CONCAT('%', #{term}, '%') ",
+            "  OR CAST(spu.active_ingredients AS CHAR) LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.indications LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.search_keywords LIKE CONCAT('%', #{term}, '%')) ",
+            "</foreach>",
+            "<choose>",
+            "  <when test=\"sort == 'priceAsc'\">",
+            "    ORDER BY (SELECT MIN(price_sku.sale_price) FROM drug_sku price_sku ",
+            "      WHERE price_sku.spu_id = spu.id AND price_sku.deleted = 0 AND price_sku.status = 1) ASC, spu.id DESC",
+            "  </when>",
+            "  <when test=\"sort == 'salesDesc'\">ORDER BY spu.sales_count DESC, spu.sort ASC, spu.id DESC</when>",
+            "  <otherwise>ORDER BY spu.sort ASC, spu.id DESC</otherwise>",
+            "</choose>",
+            "</script>"})
+    IPage<Long> selectUserCatalogSpuIdPage(Page<Long> page,
+                                            @Param("categoryIds") List<Long> categoryIds,
+                                            @Param("keywordTerms") List<String> keywordTerms,
+                                            @Param("sort") String sort);
 }

@@ -26,9 +26,17 @@ public class UserAuthInterceptor implements HandlerInterceptor {
         this.userAccountService = userAccountService;
     }
 
+    /**
+     * preHandle 是 HandlerInterceptor 接口中的核心方法，在请求到达 Controller 方法‌之前‌执行，返回值决定请求是否继续。‌
+     * @param request
+     * @param response
+     * @param handler
+     * @return
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String token = extractToken(request);
+        // 和管理员同理，看看用户是否登录了
         Long userId = userTokenService.resolveUserId(token);
         if (userId == null) {
             throw new UnauthorizedException("请先登录后再继续操作");

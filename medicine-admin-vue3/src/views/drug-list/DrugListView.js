@@ -6,6 +6,7 @@ import { drugApi } from '@/api/drug'
 export default {
   name: "DrugListView",
   setup() {
+    const CATEGORY_TRANSITION_MS = 420
     const loading = ref(false)
     const saving = ref(false)
     const categories = ref([])
@@ -36,6 +37,7 @@ export default {
     const imageFilePreview = ref('')
     const imageFilePreviewOwned = ref(false)
     const loadedImageObjectUrls = new Set()
+    let categoryRequestSequence = 0
 
     const categoryFormRef = ref()
     const spuFormRef = ref()
@@ -150,6 +152,71 @@ export default {
     const selectedCategoryHasChildren = computed(() => categories.value
       .some(item => item.parentId === selectedCategoryId.value))
     const catalogSpus = computed(() => selectedCategoryId.value === null ? spus.value : categorySpus.value)
+    const skusBySpuId = computed(() => {
+      const result = new Map()
+      skus.value.forEach(sku => {
+        const records = result.get(sku.spuId) || []
+        records.push(sku)
+        result.set(sku.spuId, records)
+      })
+      return result
+    })
+    const categoriesBySpuId = computed(() => {
+      const result = new Map()
+      const categoryById = new Map(categories.value.map(category => [category.id, category]))
+      relations.value.forEach(relation => {
+        const category = categoryById.get(relation.categoryId)
+        if (!category) return
+        const records = result.get(relation.spuId) || []
+        records.push(category)
+        result.set(relation.spuId, records)
+      })
+      return result
+    })
+    const availableStockBySpuId = computed(() => {
+      const result = new Map()
+      skus.value.forEach(sku => {
+        const available = Math.max(0, Number(sku.stockQuantity || 0) - Number(sku.lockedQuantity || 0))
+        result.set(sku.spuId, (result.get(sku.spuId) || 0) + available)
+      })
+      return result
+    })
+    const categoryDrugCountById = computed(() => {
+      const childrenByParentId = new Map()
+      const directSpuIdsByCategory = new Map()
+      categories.value.forEach(category => {
+        const children = childrenByParentId.get(category.parentId) || []
+        children.push(category.id)
+        childrenByParentId.set(category.parentId, children)
+        directSpuIdsByCategory.set(category.id, new Set())
+      })
+      relations.value.forEach(relation => {
+        const spuIds = directSpuIdsByCategory.get(relation.categoryId)
+        if (spuIds) spuIds.add(relation.spuId)
+      })
+
+      const descendantSpuIdsByCategory = new Map()
+      const visitingIds = new Set()
+      const collectSpuIds = categoryId => {
+        if (descendantSpuIdsByCategory.has(categoryId)) {
+          return descendantSpuIdsByCategory.get(categoryId)
+        }
+        const result = new Set(directSpuIdsByCategory.get(categoryId) || [])
+        if (visitingIds.has(categoryId)) return result
+        visitingIds.add(categoryId)
+        const childIds = childrenByParentId.get(categoryId) || []
+        childIds.forEach(childId => {
+          collectSpuIds(childId).forEach(spuId => result.add(spuId))
+        })
+        visitingIds.delete(categoryId)
+        descendantSpuIdsByCategory.set(categoryId, result)
+        return result
+      }
+
+      const result = new Map()
+      categories.value.forEach(category => result.set(category.id, collectSpuIds(category.id).size))
+      return result
+    })
     const coverUrlBySpuId = computed(() => {
       const covers = new Map()
       const imagePriority = image => {
@@ -256,30 +323,36 @@ export default {
       }
     }
 
-    async function selectCategory(category) {
+    async function selectCategory(category, minimumDelay = 0) {
       const categoryId = category?.id ?? null
       if (selectedCategoryId.value === categoryId) return
+      const requestSequence = ++categoryRequestSequence
       if (categoryId === null) {
         selectedCategoryId.value = null
         categorySpus.value = []
+        catalogLoading.value = false
         return
       }
 
+      const requestStartedAt = Date.now()
       catalogLoading.value = true
       try {
         const records = await drugApi.listSpusByCategory(categoryId)
+        const remainingDelay = minimumDelay - (Date.now() - requestStartedAt)
+        if (remainingDelay > 0) await wait(remainingDelay)
+        if (requestSequence !== categoryRequestSequence) return
         selectedCategoryId.value = categoryId
         categorySpus.value = records
       } catch (error) {
-        showError(error)
+        if (requestSequence === categoryRequestSequence) showError(error)
       } finally {
-        catalogLoading.value = false
+        if (requestSequence === categoryRequestSequence) catalogLoading.value = false
       }
     }
 
     async function selectCategoryRow(row) {
       if (row.hasChildren) toggleCategory(row.category.id)
-      await selectCategory(row.category)
+      await selectCategory(row.category, row.hasChildren ? CATEGORY_TRANSITION_MS : 0)
     }
 
     function toggleCategory(categoryId) {
@@ -605,14 +678,11 @@ export default {
     }
 
     function spuSkus(spuId) {
-      return skus.value.filter(item => item.spuId === spuId)
+      return skusBySpuId.value.get(spuId) || []
     }
 
     function spuCategories(spuId) {
-      const categoryIds = relations.value
-        .filter(item => item.spuId === spuId)
-        .map(item => item.categoryId)
-      return categories.value.filter(item => categoryIds.includes(item.id))
+      return categoriesBySpuId.value.get(spuId) || []
     }
 
     function drugCoverUrl(spuId) {
@@ -635,17 +705,15 @@ export default {
     }
 
     function categoryDrugCount(categoryId) {
-      const categoryIds = descendantCategoryIds(categoryId)
-      return new Set(relations.value
-        .filter(item => categoryIds.has(item.categoryId))
-        .map(item => item.spuId)).size
+      return categoryDrugCountById.value.get(categoryId) || 0
     }
 
     function availableStock(spuId) {
-      return spuSkus(spuId).reduce(
-        (total, sku) => total + Math.max(0, sku.stockQuantity - sku.lockedQuantity),
-        0
-      )
+      return availableStockBySpuId.value.get(spuId) || 0
+    }
+
+    function wait(milliseconds) {
+      return new Promise(resolve => window.setTimeout(resolve, milliseconds))
     }
 
     function isWarningSku(sku) {

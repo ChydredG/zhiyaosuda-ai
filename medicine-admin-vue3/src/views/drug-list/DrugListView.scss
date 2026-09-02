@@ -147,6 +147,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-gutter: stable;
+  contain: layout paint;
 }
 
 .category-list {
@@ -159,14 +160,14 @@
 
 .category-tree-enter-active,
 .category-tree-leave-active {
-  max-height: 76px;
+  max-height: 70px;
   overflow: hidden;
   transition:
-    opacity 0.32s ease,
-    transform 0.32s ease,
-    max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    padding-top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    padding-bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.38s ease,
+    transform 0.38s ease,
+    max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .category-tree-enter-from,
@@ -175,11 +176,7 @@
   padding-top: 0;
   padding-bottom: 0;
   opacity: 0;
-  transform: translateY(-6px);
-}
-
-.category-tree-move {
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(-7px);
 }
 
 .category-item {
@@ -242,7 +239,7 @@
 .tree-toggle.has-children {
   color: #167454;
   font-size: 22px;
-  transition: transform 0.32s ease;
+  transition: transform 0.36s ease;
 }
 
 .tree-toggle.is-expanded {

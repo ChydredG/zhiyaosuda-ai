@@ -1,0 +1,47 @@
+.detail-page { min-height: calc(100vh - 68px); padding: 22px 0 70px; }
+.detail-breadcrumb { display: flex; gap: 9px; margin-bottom: 18px; color: #7d8d87; font-size: 13px; }
+.detail-breadcrumb a:hover { color: #16805f; }
+.detail-hero { display: grid; grid-template-columns: minmax(380px, 0.85fr) minmax(0, 1.15fr); gap: 38px; padding: 32px; background: #fff; border: 1px solid #e3ebe8; border-radius: 18px; }
+.gallery-panel { min-width: 0; }
+.main-image-wrap { height: 430px; padding: 24px; background: linear-gradient(150deg, #f8fbfa, #f1f7f4); border-radius: 14px; }
+.main-image, .image-empty { width: 100%; height: 100%; }
+.image-empty { display: flex; align-items: center; justify-content: center; color: #9aa7a2; }
+.thumbnail-list { display: flex; gap: 10px; margin-top: 14px; overflow-x: auto; }
+.thumbnail-list button { flex: 0 0 70px; width: 70px; height: 70px; padding: 5px; background: #fff; border: 1px solid #dfe8e4; border-radius: 9px; cursor: pointer; }
+.thumbnail-list button.active { border-color: #16805f; box-shadow: 0 0 0 1px #16805f; }
+.thumbnail-list .el-image { width: 100%; height: 100%; }
+.purchase-panel { min-width: 0; }
+.detail-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.detail-tags span { padding: 5px 9px; color: #187257; font-size: 11px; font-weight: 700; background: #e7f6f0; border-radius: 5px; }
+.purchase-panel h1 { margin: 18px 0 7px; color: #203d34; font-size: 30px; }
+.detail-generic { margin: 0; color: #778680; font-size: 14px; }
+.detail-indications { margin: 17px 0; color: #53665f; line-height: 1.75; }
+.price-panel { display: flex; align-items: baseline; gap: 18px; margin: 20px 0; padding: 18px 20px; background: #fff6f2; border-radius: 10px; }
+.price-panel > span { color: #7b8984; font-size: 13px; }
+.price-panel div { color: #e65035; }
+.price-panel small { font-size: 15px; }
+.price-panel strong { font-size: 31px; }
+.price-panel del { color: #a0aaa6; font-size: 13px; }
+.sku-section { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; margin: 22px 0; }
+.sku-section > label { padding-top: 12px; color: #65766f; font-size: 13px; }
+.sku-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.sku-options button { display: flex; flex-direction: column; gap: 5px; min-width: 135px; padding: 10px 13px; color: #4d6059; text-align: left; background: #fff; border: 1px solid #dce5e1; border-radius: 8px; cursor: pointer; }
+.sku-options button.active { color: #126f52; border-color: #16805f; box-shadow: 0 0 0 1px #16805f; }
+.sku-options button.disabled { color: #9da8a4; background: #f6f7f7; }
+.sku-options small { font-size: 10px; }
+.basic-info { margin: 22px 0; padding: 16px 18px; background: #f7faf9; border-radius: 10px; }
+.basic-info div { display: grid; grid-template-columns: 78px 1fr; gap: 12px; padding: 6px 0; font-size: 12px; }
+.basic-info dt { color: #8a9893; }
+.basic-info dd { margin: 0; color: #50625c; }
+.add-cart-button { width: 210px; }
+.medicine-notice { margin: 14px 0 0; color: #9a7b43; font-size: 11px; line-height: 1.6; }
+.instruction-card { margin-top: 22px; overflow: hidden; background: #fff; border: 1px solid #e3ebe8; border-radius: 16px; }
+.instruction-card > header { display: flex; align-items: baseline; gap: 16px; padding: 20px 26px; border-bottom: 1px solid #edf1ef; }
+.instruction-card > header span { color: #203d34; font-size: 20px; font-weight: 700; }
+.instruction-card > header small { color: #929f9a; }
+.instruction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.instruction-grid article { padding: 22px 26px; border-right: 1px solid #edf1ef; border-bottom: 1px solid #edf1ef; }
+.instruction-grid h2 { margin: 0 0 10px; color: #315248; font-size: 15px; }
+.instruction-grid p { margin: 0; color: #687972; font-size: 13px; line-height: 1.8; white-space: pre-line; }
+@media (max-width: 900px) { .detail-hero { grid-template-columns: 1fr; } .main-image-wrap { height: 360px; } }
+@media (max-width: 640px) { .detail-hero { padding: 18px; } .instruction-grid { grid-template-columns: 1fr; } .instruction-grid article { border-right: 0; } .sku-section { grid-template-columns: 1fr; } }

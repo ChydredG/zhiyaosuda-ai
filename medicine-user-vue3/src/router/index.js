@@ -8,6 +8,11 @@ const routes = [
     component: HomeView
   },
   {
+    path: '/drugs/:id',
+    name: 'drug-detail',
+    component: () => import('@/views/DrugDetailView.vue')
+  },
+  {
     path: '/agent',
     name: 'agent',
     component: () => import('@/views/AgentView.vue')
