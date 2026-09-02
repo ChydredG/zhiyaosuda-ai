@@ -40,6 +40,10 @@ function remove(resource, id) {
   return http.delete(`/admin/${resourcePaths[resource]}/${id}`)
 }
 
+function replaceSpuCategories(spuId, categoryIds) {
+  return http.put(`/admin/drug-spus/${spuId}/categories`, { categoryIds })
+}
+
 function uploadImage(file, metadata) {
   const formData = new FormData()
   formData.append('file', file)
@@ -57,6 +61,11 @@ function replaceImage(id, file) {
   return http.put(`/admin/drug-images/${id}/content`, formData)
 }
 
+function loadImage(contentUrl) {
+  const path = contentUrl.startsWith('/api') ? contentUrl.slice(4) : contentUrl
+  return http.get(path, { responseType: 'blob' })
+}
+
 async function listSpusByCategory(categoryId) {
   const result = await http.get(`/admin/drug-spus/by-category/${categoryId}`)
   return result.data || []
@@ -67,7 +76,9 @@ export const drugApi = {
   create,
   update,
   remove,
+  replaceSpuCategories,
   uploadImage,
   replaceImage,
+  loadImage,
   listSpusByCategory
 }

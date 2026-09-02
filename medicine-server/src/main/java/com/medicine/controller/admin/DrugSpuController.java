@@ -3,6 +3,7 @@ package com.medicine.controller.admin;
 import com.medicine.common.result.Result;
 import com.medicine.controller.common.BaseCrudController;
 import com.medicine.pojo.dto.DrugSpuDTO;
+import com.medicine.pojo.dto.DrugSpuCategoriesDTO;
 import com.medicine.pojo.entity.DrugSpu;
 import com.medicine.pojo.vo.DrugSpuVO;
 import com.medicine.service.DrugSpuService;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/drug-spus")
@@ -31,7 +33,7 @@ public class DrugSpuController extends BaseCrudController<DrugSpu, DrugSpuDTO, D
 
     @Override
     @PostMapping
-    public Result<DrugSpuVO> create(@RequestBody DrugSpuDTO dto) {
+    public Result<DrugSpuVO> create(@Valid @RequestBody DrugSpuDTO dto) {
         DrugSpu entity = new DrugSpu();
         BeanUtils.copyProperties(dto, entity);
         return Result.success(toVo(service.createWithCategories(entity, dto.getCategoryIds())));
@@ -39,7 +41,7 @@ public class DrugSpuController extends BaseCrudController<DrugSpu, DrugSpuDTO, D
 
     @Override
     @PutMapping("/{id}")
-    public Result<DrugSpuVO> update(@PathVariable Long id, @RequestBody DrugSpuDTO dto) {
+    public Result<DrugSpuVO> update(@PathVariable Long id, @Valid @RequestBody DrugSpuDTO dto) {
         DrugSpu entity = new DrugSpu();
         BeanUtils.copyProperties(dto, entity);
         return Result.success(toVo(service.updateWithCategories(id, entity, dto.getCategoryIds())));
@@ -51,6 +53,13 @@ public class DrugSpuController extends BaseCrudController<DrugSpu, DrugSpuDTO, D
                 .map(this::toVo)
                 .collect(Collectors.toList());
         return Result.success(records);
+    }
+
+    @PutMapping("/{id}/categories")
+    public Result<Void> replaceCategories(@PathVariable Long id,
+                                          @Valid @RequestBody DrugSpuCategoriesDTO dto) {
+        service.replaceCategories(id, dto.getCategoryIds());
+        return Result.success();
     }
 
     private DrugSpuVO toVo(DrugSpu entity) {

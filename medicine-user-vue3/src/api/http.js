@@ -6,10 +6,19 @@ const http = axios.create({
 })
 
 http.interceptors.response.use(
-  response => response.data,
+  response => {
+    const result = response.data
+    if (result && typeof result.code !== 'undefined' && result.code !== 1) {
+      const requestError = new Error(result.message || '请求失败')
+      requestError.errorCode = result.errorCode
+      return Promise.reject(requestError)
+    }
+    return result
+  },
   error => {
     const requestError = new Error(error.response?.data?.message || error.message || '请求失败')
     requestError.status = error.response?.status
+    requestError.errorCode = error.response?.data?.errorCode
     return Promise.reject(requestError)
   }
 )

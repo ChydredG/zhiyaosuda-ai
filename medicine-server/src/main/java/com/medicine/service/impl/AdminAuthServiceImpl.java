@@ -38,9 +38,7 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     public AdminLoginVO login(String username, String password) {
 
         // mybatis-plus: 根据username查询单个管理员
-        AdminUser admin = adminUserService.lambdaQuery()
-                .eq(AdminUser::getUsername, username.trim())
-                .one();
+        AdminUser admin = adminUserService.findByUsername(username.trim());
 
         if (admin == null || !passwordEncoder.matches(password, admin.getPasswordHash())) {
             throw new UnauthorizedException("管理员账号或密码错误");

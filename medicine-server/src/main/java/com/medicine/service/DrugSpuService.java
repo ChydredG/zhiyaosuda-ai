@@ -11,5 +11,7 @@ public interface DrugSpuService extends IService<DrugSpu> {
 
     DrugSpu updateWithCategories(Long id, DrugSpu drugSpu, List<Long> categoryIds);
 
+    void replaceCategories(Long id, List<Long> categoryIds);
+
     List<DrugSpu> listByCategoryId(Long categoryId);
 }

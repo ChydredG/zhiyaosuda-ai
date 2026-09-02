@@ -8,4 +8,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserAccount> implements UserAccountService {
+
+    @Override
+    public UserAccount findByPhone(String phone) {
+        return lambdaQuery().eq(UserAccount::getPhone, phone).one();
+    }
 }

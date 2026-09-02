@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.medicine.common.result.Result;
+import com.medicine.common.exception.BusinessException;
 import com.medicine.pojo.entity.IdentifiableEntity;
 import com.medicine.pojo.vo.PageVO;
 import org.springframework.beans.BeanUtils;
@@ -41,7 +42,7 @@ public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
         E entity = toEntity(dto);
         entity.setId(null);
         if (!service.save(entity)) {
-            return Result.error("新增失败");
+            throw new BusinessException("RESOURCE_CREATE_FAILED", "新增失败");
         }
         return Result.success(toVo(service.getById(entity.getId())));
     }
@@ -49,7 +50,10 @@ public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
     @GetMapping("/{id}")
     public Result<V> getById(@PathVariable Long id) {
         E entity = service.getById(id);
-        return entity == null ? Result.error("数据不存在") : Result.success(toVo(entity));
+        if (entity == null) {
+            throw new BusinessException("RESOURCE_NOT_FOUND", "数据不存在");
+        }
+        return Result.success(toVo(entity));
     }
 
     @GetMapping("/page")
@@ -74,21 +78,25 @@ public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
     @PutMapping("/{id}")
     public Result<V> update(@PathVariable Long id, @RequestBody D dto) {
         if (service.getById(id) == null) {
-            return Result.error("数据不存在");
+            throw new BusinessException("RESOURCE_NOT_FOUND", "数据不存在");
         }
         E entity = toEntity(dto);
         entity.setId(id);
-        return service.updateById(entity)
-                ? Result.success(toVo(service.getById(id)))
-                : Result.error("修改失败，数据可能已被其他请求更新");
+        if (!service.updateById(entity)) {
+            throw new BusinessException("RESOURCE_UPDATE_FAILED", "修改失败，数据可能已被其他请求更新");
+        }
+        return Result.success(toVo(service.getById(id)));
     }
 
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         if (service.getById(id) == null) {
-            return Result.error("数据不存在");
+            throw new BusinessException("RESOURCE_NOT_FOUND", "数据不存在");
         }
-        return service.removeById(id) ? Result.success() : Result.error("删除失败");
+        if (!service.removeById(id)) {
+            throw new BusinessException("RESOURCE_DELETE_FAILED", "删除失败");
+        }
+        return Result.success();
     }
 
     private E toEntity(D dto) {

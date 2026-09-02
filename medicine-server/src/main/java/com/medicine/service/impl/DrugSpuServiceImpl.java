@@ -59,6 +59,15 @@ public class DrugSpuServiceImpl extends ServiceImpl<DrugSpuMapper, DrugSpu> impl
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void replaceCategories(Long id, List<Long> categoryIds) {
+        if (getById(id) == null) {
+            throw new BusinessException("DRUG_SPU_NOT_FOUND", "药品不存在");
+        }
+        replaceRelations(id, validateCategoryIds(categoryIds));
+    }
+
+    @Override
     public List<DrugSpu> listByCategoryId(Long categoryId) {
         List<DrugCategory> allCategories = categoryMapper.selectList(null);
         boolean categoryExists = allCategories.stream().anyMatch(category -> category.getId().equals(categoryId));

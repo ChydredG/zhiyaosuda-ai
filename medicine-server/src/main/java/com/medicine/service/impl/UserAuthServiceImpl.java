@@ -35,7 +35,7 @@ public class UserAuthServiceImpl implements UserAuthService {
     @Transactional(rollbackFor = Exception.class)
     public UserLoginVO loginBySms(String phone, String code) {
         smsCodeService.verifyLoginCode(phone, code);
-        UserAccount user = userAccountService.lambdaQuery().eq(UserAccount::getPhone, phone).one();
+        UserAccount user = userAccountService.findByPhone(phone);
         if (user == null) {
             user = createUser(phone);
         }
@@ -74,7 +74,7 @@ public class UserAuthServiceImpl implements UserAuthService {
             }
             return user;
         } catch (DuplicateKeyException exception) {
-            UserAccount existing = userAccountService.lambdaQuery().eq(UserAccount::getPhone, phone).one();
+            UserAccount existing = userAccountService.findByPhone(phone);
             if (existing == null) {
                 throw exception;
             }

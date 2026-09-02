@@ -17,13 +17,16 @@ http.interceptors.response.use(
   response => {
     const result = response.data
     if (result && typeof result.code !== 'undefined' && result.code !== 1) {
-      return Promise.reject(new Error(result.message || '请求失败'))
+      const requestError = new Error(result.message || '请求失败')
+      requestError.errorCode = result.errorCode
+      return Promise.reject(requestError)
     }
     return result
   },
   error => {
     const requestError = new Error(error.response?.data?.message || error.message || '网络请求失败')
     requestError.status = error.response?.status
+    requestError.errorCode = error.response?.data?.errorCode
     if (requestError.status === 401) {
       localStorage.removeItem(TOKEN_KEY)
       window.dispatchEvent(new CustomEvent('admin-auth-expired'))

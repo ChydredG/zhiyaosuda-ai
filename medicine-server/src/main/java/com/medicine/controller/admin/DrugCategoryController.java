@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.validation.Valid;
+
 @RestController
 @RequestMapping("/api/admin/drug-categories")
 public class DrugCategoryController extends BaseCrudController<DrugCategory, DrugCategoryDTO, DrugCategoryVO> {
@@ -32,7 +34,7 @@ public class DrugCategoryController extends BaseCrudController<DrugCategory, Dru
      */
     @Override
     @PostMapping
-    public Result<DrugCategoryVO> create(@RequestBody DrugCategoryDTO dto) {
+    public Result<DrugCategoryVO> create(@Valid @RequestBody DrugCategoryDTO dto) {
         DrugCategory category = new DrugCategory();
         BeanUtils.copyProperties(dto, category);
         return Result.success(toVo(service.createWithHierarchyRules(category)));
@@ -46,7 +48,7 @@ public class DrugCategoryController extends BaseCrudController<DrugCategory, Dru
      */
     @Override
     @PutMapping("/{id}")
-    public Result<DrugCategoryVO> update(@PathVariable Long id, @RequestBody DrugCategoryDTO dto) {
+    public Result<DrugCategoryVO> update(@PathVariable Long id, @Valid @RequestBody DrugCategoryDTO dto) {
         DrugCategory category = new DrugCategory();
         BeanUtils.copyProperties(dto, category);
         return Result.success(toVo(service.updateWithHierarchyRules(id, category)));

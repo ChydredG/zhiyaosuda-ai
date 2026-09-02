@@ -10,6 +10,7 @@ public class Result<T> implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private Integer code;
+    private String errorCode;
     private String message;
     private T data;
 
@@ -26,8 +27,13 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> error(String message) {
+        return error("BUSINESS_ERROR", message);
+    }
+
+    public static <T> Result<T> error(String errorCode, String message) {
         Result<T> result = new Result<T>();
         result.setCode(0);
+        result.setErrorCode(errorCode);
         result.setMessage(message);
         return result;
     }
