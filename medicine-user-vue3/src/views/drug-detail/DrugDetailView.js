@@ -2,6 +2,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { catalogApi } from '@/api/catalog'
+import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
 
 export default {
@@ -9,6 +10,7 @@ export default {
   setup() {
     const route = useRoute()
     const session = useSessionStore()
+    const cart = useCartStore()
     const loading = ref(false)
     const drug = ref(null)
     const selectedSkuId = ref(null)
@@ -77,16 +79,21 @@ export default {
       return Number(value || 0).toFixed(2)
     }
 
-    function addToCart() {
+    async function addToCart() {
       if (!session.isLoggedIn) {
-        session.requireLogin('购物车')
+        session.requireLogin('/cart')
         return
       }
       if (!selectedSku.value?.inStock) {
         ElMessage.warning('当前规格暂时缺货')
         return
       }
-      ElMessage.info('购物车接口将在下一阶段接入')
+      try {
+        await cart.add(selectedSku.value.id, 1)
+        ElMessage.success('已加入购物车')
+      } catch (error) {
+        ElMessage.error(error.message || '加入购物车失败')
+      }
     }
 
     return {

@@ -13,6 +13,16 @@ const routes = [
     component: () => import('@/views/DrugDetailView.vue')
   },
   {
+    path: '/cart',
+    name: 'cart',
+    component: () => import('@/views/CartView.vue')
+  },
+  {
+    path: '/addresses',
+    name: 'addresses',
+    component: () => import('@/views/AddressView.vue')
+  },
+  {
     path: '/agent',
     name: 'agent',
     component: () => import('@/views/AgentView.vue')

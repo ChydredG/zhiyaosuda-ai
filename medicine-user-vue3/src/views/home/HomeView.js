@@ -2,12 +2,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { catalogApi } from '@/api/catalog'
+import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
 
 export default {
   name: 'HomeView',
   setup() {
     const session = useSessionStore()
+    const cart = useCartStore()
     const router = useRouter()
     const loading = ref(false)
     const categories = ref([])
@@ -160,16 +162,21 @@ export default {
         .filter(item => item.name)
     }
 
-    function addToCart(product) {
+    async function addToCart(product) {
       if (!session.isLoggedIn) {
-        session.requireLogin('购物车')
+        session.requireLogin('/cart')
         return
       }
       if (!product.inStock) {
         ElMessage.warning('当前药品暂时缺货')
         return
       }
-      ElMessage.info('购物车接口将在下一阶段接入')
+      try {
+        await cart.add(product.preferredSku.id, 1)
+        ElMessage.success('已加入购物车')
+      } catch (error) {
+        ElMessage.error(error.message || '加入购物车失败')
+      }
     }
 
     function openDetail(product) {

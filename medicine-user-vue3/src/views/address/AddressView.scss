@@ -1,0 +1,21 @@
+.address-page { padding: 34px 0 70px; }
+.address-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; padding: 26px 30px; background: linear-gradient(120deg, #e9f7f2, #fff); border: 1px solid #dbece6; border-radius: 16px; }
+.address-heading span { color: #18805f; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.address-heading h1 { margin: 7px 0; color: #1d4236; font-size: 28px; }
+.address-heading p { margin: 0; color: #74837e; }
+.address-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.address-card { padding: 22px; background: #fff; border: 1px solid #e3ebe8; border-radius: 14px; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.address-card.default { border-color: #87cbb3; box-shadow: inset 3px 0 #18805f; }
+.address-card header, .address-card footer, .address-card header > div, .address-card footer > div { display: flex; align-items: center; }
+.address-card header, .address-card footer { justify-content: space-between; gap: 15px; }
+.address-card header > div { gap: 12px; }
+.address-card header strong { color: #28463c; font-size: 18px; }
+.address-card header span, .address-card p { color: #74827e; }
+.address-card p { margin: 18px 0 7px; font-size: 13px; }
+.address-card .address-detail { min-height: 42px; margin-top: 0; color: #394e47; font-size: 15px; line-height: 1.7; }
+.address-card footer { margin-top: 18px; padding-top: 15px; border-top: 1px solid #edf1ef; }
+.address-card footer > span { color: #18805f; font-size: 12px; }
+.form-row { display: grid; gap: 14px; }
+.two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.three-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .address-grid { grid-template-columns: 1fr; } .two-columns, .three-columns { grid-template-columns: 1fr; gap: 0; } }

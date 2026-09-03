@@ -1,12 +1,16 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { authApi } from '@/api/auth'
+import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
 
 export default {
   name: 'UserApp',
   setup() {
+    const router = useRouter()
     const session = useSessionStore()
+    const cart = useCartStore()
     const sendingCode = ref(false)
     const loggingIn = ref(false)
     const countdown = ref(0)
@@ -18,12 +22,19 @@ export default {
       return phone.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone
     })
 
-    onMounted(() => session.restore())
+    onMounted(async () => {
+      await session.restore()
+      if (session.isLoggedIn) await cart.load().catch(() => {})
+    })
     onBeforeUnmount(stopCountdown)
 
-    function openProtectedModule(moduleName) {
+    function openProtectedModule(moduleName, path) {
       if (!session.isLoggedIn) {
-        session.requireLogin(moduleName)
+        session.requireLogin(path || moduleName)
+        return
+      }
+      if (path) {
+        router.push(path)
         return
       }
       ElMessage.info(`${moduleName}页面将在下一阶段接入`)
@@ -65,8 +76,12 @@ export default {
         const response = await authApi.loginBySms(loginForm.phone, loginForm.code)
         session.setSession(response.data)
         session.loginDialogVisible = false
+        const pendingPath = session.pendingAction
+        session.pendingAction = ''
         loginForm.code = ''
         stopCountdown()
+        await cart.load().catch(() => {})
+        if (pendingPath?.startsWith('/')) router.push(pendingPath)
         ElMessage.success('登录成功')
       } catch (error) {
         ElMessage.error(error.message)
@@ -76,6 +91,10 @@ export default {
     }
 
     async function handleUserCommand(command) {
+      if (command === 'addresses') {
+        router.push('/addresses')
+        return
+      }
       if (command !== 'logout') return
       try {
         await authApi.logout()
@@ -83,6 +102,8 @@ export default {
         // Token 即使已经失效，本地登录状态也应清理。
       }
       session.clearSession()
+      cart.clear()
+      if (router.currentRoute.value.path !== '/') await router.push('/')
       ElMessage.success('已退出登录')
     }
 
@@ -111,7 +132,8 @@ export default {
       openProtectedModule,
       sendCode,
       sendingCode,
-      session
+      session,
+      cart
     }
   }
 }

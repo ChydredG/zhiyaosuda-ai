@@ -8,7 +8,7 @@
         </router-link>
         <nav class="nav-links">
           <router-link to="/">首页</router-link>
-          <button type="button" @click="openProtectedModule('购物车')">购物车</button>
+          <button type="button" @click="openProtectedModule('购物车', '/cart')">购物车{{ cart.itemCount ? ` (${cart.itemCount})` : '' }}</button>
           <button type="button" @click="openProtectedModule('我的订单')">我的订单</button>
         </nav>
         <el-button
@@ -28,6 +28,7 @@
           </button>
           <template #dropdown>
             <el-dropdown-menu>
+              <el-dropdown-item command="addresses">收货地址</el-dropdown-item>
               <el-dropdown-item command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
