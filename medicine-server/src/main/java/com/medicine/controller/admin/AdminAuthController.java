@@ -1,7 +1,7 @@
 package com.medicine.controller.admin;
 
 import com.medicine.common.result.Result;
-import com.medicine.config.AdminAuthInterceptor;
+import com.medicine.interceptor.AdminAuthInterceptor;
 import com.medicine.pojo.dto.AdminLoginDTO;
 import com.medicine.pojo.vo.AdminLoginVO;
 import com.medicine.pojo.vo.AdminUserVO;

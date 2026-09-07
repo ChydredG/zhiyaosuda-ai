@@ -1,11 +1,11 @@
 package com.medicine.controller.user.agent;
 
 import com.medicine.common.result.Result;
-import com.medicine.config.UserAuthInterceptor;
-import com.medicine.pojo.agent.dto.AiConversationCreateDTO;
-import com.medicine.pojo.agent.dto.AiMessageSendDTO;
-import com.medicine.pojo.agent.vo.AiConversationVO;
-import com.medicine.pojo.agent.vo.AiMessagePageVO;
+import com.medicine.interceptor.UserAuthInterceptor;
+import com.medicine.pojo.agent.message.dto.AiConversationCreateDTO;
+import com.medicine.pojo.agent.message.dto.AiMessageSendDTO;
+import com.medicine.pojo.agent.message.vo.AiConversationVO;
+import com.medicine.pojo.agent.message.vo.AiMessagePageVO;
 import com.medicine.pojo.vo.PageVO;
 import com.medicine.service.AiConversationService;
 import org.springframework.beans.factory.annotation.Autowired;

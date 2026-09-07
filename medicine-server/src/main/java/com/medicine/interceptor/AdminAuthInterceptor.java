@@ -1,4 +1,4 @@
-package com.medicine.config;
+package com.medicine.interceptor;
 
 import com.medicine.common.exception.UnauthorizedException;
 import com.medicine.pojo.entity.AdminUser;

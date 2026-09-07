@@ -1,5 +1,8 @@
 package com.medicine.config;
 
+import com.medicine.interceptor.AdminAuthInterceptor;
+import com.medicine.interceptor.AiInternalAuthInterceptor;
+import com.medicine.interceptor.UserAuthInterceptor;
 import com.medicine.service.UserTokenService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Configuration;
@@ -12,11 +15,14 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
 
     private final UserAuthInterceptor userAuthInterceptor;
     private final AdminAuthInterceptor adminAuthInterceptor;
+    private final AiInternalAuthInterceptor aiInternalAuthInterceptor;
 
     public WebMvcConfiguration(UserAuthInterceptor userAuthInterceptor,
-                               AdminAuthInterceptor adminAuthInterceptor) {
+                               AdminAuthInterceptor adminAuthInterceptor,
+                               AiInternalAuthInterceptor aiInternalAuthInterceptor) {
         this.userAuthInterceptor = userAuthInterceptor;
         this.adminAuthInterceptor = adminAuthInterceptor;
+        this.aiInternalAuthInterceptor = aiInternalAuthInterceptor;
     }
 
     /**
@@ -35,5 +41,7 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/api/admin/**")
                 .excludePathPatterns("/api/admin/auth/login");
+        registry.addInterceptor(aiInternalAuthInterceptor)
+                .addPathPatterns("/api/internal/ai/**");
     }
 }

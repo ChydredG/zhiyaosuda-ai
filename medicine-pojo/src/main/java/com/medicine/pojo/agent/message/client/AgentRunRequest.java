@@ -1,4 +1,4 @@
-package com.medicine.pojo.agent.client;
+package com.medicine.pojo.agent.message.client;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

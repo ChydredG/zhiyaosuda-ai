@@ -1,13 +1,12 @@
 package com.medicine.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.medicine.pojo.agent.dto.AiConversationCreateDTO;
-import com.medicine.pojo.agent.dto.AiMessageSendDTO;
-import com.medicine.pojo.agent.entity.AiConversation;
-import com.medicine.pojo.agent.entity.AiMessage;
-import com.medicine.pojo.agent.vo.AiChatResponseVO;
-import com.medicine.pojo.agent.vo.AiConversationVO;
-import com.medicine.pojo.agent.vo.AiMessagePageVO;
+import com.medicine.pojo.agent.message.dto.AiConversationCreateDTO;
+import com.medicine.pojo.agent.message.dto.AiMessageSendDTO;
+import com.medicine.pojo.agent.message.entity.AiConversation;
+import com.medicine.pojo.agent.message.vo.AiChatResponseVO;
+import com.medicine.pojo.agent.message.vo.AiConversationVO;
+import com.medicine.pojo.agent.message.vo.AiMessagePageVO;
 import com.medicine.pojo.vo.PageVO;
 
 public interface AiConversationService extends IService<AiConversation> {

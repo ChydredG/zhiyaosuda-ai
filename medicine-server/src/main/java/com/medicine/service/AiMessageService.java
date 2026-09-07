@@ -1,7 +1,7 @@
 package com.medicine.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.medicine.pojo.agent.entity.AiMessage;
+import com.medicine.pojo.agent.message.entity.AiMessage;
 
 import java.util.List;
 

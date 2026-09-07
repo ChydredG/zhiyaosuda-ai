@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapp
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.medicine.common.properties.AgentContextProperties;
 import com.medicine.mapper.AiMessageMapper;
-import com.medicine.pojo.agent.entity.AiMessage;
+import com.medicine.pojo.agent.message.entity.AiMessage;
 import com.medicine.service.AiMessageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

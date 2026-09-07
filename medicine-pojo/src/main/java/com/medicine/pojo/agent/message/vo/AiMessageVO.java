@@ -1,4 +1,4 @@
-package com.medicine.pojo.agent.vo;
+package com.medicine.pojo.agent.message.vo;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.AllArgsConstructor;

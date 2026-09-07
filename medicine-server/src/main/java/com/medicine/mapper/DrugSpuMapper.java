@@ -62,4 +62,55 @@ public interface DrugSpuMapper extends BaseMapper<DrugSpu> {
                                             @Param("categoryIds") List<Long> categoryIds,
                                             @Param("keywordTerms") List<String> keywordTerms,
                                             @Param("sort") String sort);
+
+    @Select({
+            "<script>",
+            "SELECT spu.id ",
+            "FROM drug_spu spu ",
+            "WHERE spu.deleted = 0 ",
+            "AND spu.status = 'ON_SALE' ",
+            "AND spu.otc_type IN ('OTC_A', 'OTC_B') ",
+
+            // 至少有一个启用且有可用库存的 SKU。
+            "AND EXISTS (",
+            "  SELECT 1 ",
+            "  FROM drug_sku sku ",
+            "  WHERE sku.spu_id = spu.id ",
+            "    AND sku.deleted = 0 ",
+            "    AND sku.status = 1 ",
+            "    AND sku.stock_quantity - sku.locked_quantity > 0",
+            ") ",
+
+            // 至少属于一个启用分类。
+            "AND EXISTS (",
+            "  SELECT 1 ",
+            "  FROM drug_category_relation relation ",
+            "  INNER JOIN drug_category category ",
+            "    ON category.id = relation.category_id ",
+            "  WHERE relation.spu_id = spu.id ",
+            "    AND category.deleted = 0 ",
+            "    AND category.status = 1",
+            ") ",
+
+            // 每个搜索词都必须至少命中一个允许搜索的字段。
+            "<foreach collection='terms' item='term'>",
+            "AND (",
+            "  spu.generic_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.trade_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.brand_name LIKE CONCAT('%', #{term}, '%') ",
+            "  OR CAST(spu.active_ingredients AS CHAR) ",
+            "       LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.indications LIKE CONCAT('%', #{term}, '%') ",
+            "  OR spu.search_keywords LIKE CONCAT('%', #{term}, '%')",
+            ") ",
+            "</foreach>",
+
+            "ORDER BY spu.sort ASC, spu.sales_count DESC, spu.id DESC ",
+            "LIMIT #{limit}",
+            "</script>"
+    })
+    List<Long> selectAiSearchSpuIds(
+            @Param("terms") List<String> terms,
+            @Param("limit") int limit
+    );
 }

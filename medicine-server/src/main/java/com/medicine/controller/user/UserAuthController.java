@@ -1,7 +1,7 @@
 package com.medicine.controller.user;
 
 import com.medicine.common.result.Result;
-import com.medicine.config.UserAuthInterceptor;
+import com.medicine.interceptor.UserAuthInterceptor;
 import com.medicine.pojo.dto.SmsCodeRequestDTO;
 import com.medicine.pojo.dto.SmsLoginDTO;
 import com.medicine.pojo.vo.SmsCodeVO;

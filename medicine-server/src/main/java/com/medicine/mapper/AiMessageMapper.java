@@ -1,7 +1,7 @@
 package com.medicine.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.medicine.pojo.agent.entity.AiMessage;
+import com.medicine.pojo.agent.message.entity.AiMessage;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper

@@ -1,4 +1,4 @@
-package com.medicine.pojo.agent.dto;
+package com.medicine.pojo.agent.message.dto;
 
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;

@@ -1,6 +1,7 @@
 package com.medicine.config;
 
 import com.medicine.common.exception.UnauthorizedException;
+import com.medicine.interceptor.UserAuthInterceptor;
 import com.medicine.pojo.entity.UserAccount;
 import com.medicine.service.UserAccountService;
 import com.medicine.service.UserTokenService;

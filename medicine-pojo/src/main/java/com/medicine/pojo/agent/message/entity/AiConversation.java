@@ -1,4 +1,4 @@
-package com.medicine.pojo.agent.entity;
+package com.medicine.pojo.agent.message.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
