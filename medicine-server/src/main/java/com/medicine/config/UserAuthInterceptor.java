@@ -46,6 +46,7 @@ public class UserAuthInterceptor implements HandlerInterceptor {
             userTokenService.revokeToken(token);
             throw new UnauthorizedException("当前账号已被停用或注销");
         }
+        // 在后续请求中添加了用户ID参数
         request.setAttribute(USER_ID_ATTRIBUTE, userId);
         return true;
     }

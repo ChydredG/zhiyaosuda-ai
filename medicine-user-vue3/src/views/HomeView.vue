@@ -99,13 +99,38 @@
           <div><strong>智药助手</strong><span>帮你整理需求并筛选 OTC 药品</span></div>
           <button type="button" aria-label="关闭聊天框" @click="chatOpen = false">×</button>
         </header>
-        <div class="chat-messages">
-          <div v-for="(message, index) in messages" :key="index" class="chat-message" :class="message.role">{{ message.content }}</div>
+        <div ref="chatMessagesRef" v-loading="chatLoading" class="chat-messages">
+          <div
+            v-for="message in messages"
+            :key="message.id || message.localId"
+            class="chat-message"
+            :class="[message.role, { error: message.error }]"
+          >
+            <div>{{ message.content }}</div>
+            <div v-if="message.recommendations?.length" class="chat-recommendations">
+              <button
+                v-for="item in message.recommendations"
+                :key="`${item.spuId}-${item.skuId || 0}`"
+                type="button"
+                @click="openRecommendation(item)"
+              >
+                <strong>查看候选药品</strong>
+                <span>{{ item.reason }}</span>
+              </button>
+            </div>
+          </div>
+          <div v-if="chatSending" class="chat-message assistant pending">正在分析并查询平台药品…</div>
         </div>
         <div class="chat-notice">AI 建议仅供参考，不能替代医生或药师。</div>
         <div class="chat-composer">
-          <el-input v-model="chatInput" maxlength="300" placeholder="描述你的症状或用药需求…" @keyup.enter="sendMessage" />
-          <el-button type="primary" circle aria-label="发送消息" @click="sendMessage">➤</el-button>
+          <el-input
+            v-model="chatInput"
+            maxlength="2000"
+            :disabled="chatSending || chatLoading"
+            placeholder="描述你的症状或用药需求…"
+            @keyup.enter.exact="sendMessage"
+          />
+          <el-button type="primary" circle :disabled="chatLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
         </div>
       </section>
     </transition>

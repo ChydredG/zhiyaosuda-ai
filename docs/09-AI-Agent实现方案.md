@@ -369,14 +369,14 @@ Agent 先抽取本轮信息，再执行风险判断：
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `POST` | `/api/user/ai/conversations` | 创建当前用户会话 |
-| `GET` | `/api/user/ai/conversations` | 分页查询本人会话 |
-| `GET` | `/api/user/ai/conversations/{id}` | 查询本人会话和最近消息 |
-| `PUT` | `/api/user/ai/conversations/{id}/close` | 关闭会话 |
-| `DELETE` | `/api/user/ai/conversations/{id}` | 逻辑删除本人会话 |
-| `POST` | `/api/user/ai/conversations/{id}/messages` | 提交消息并创建一次运行 |
-| `GET` | `/api/user/ai/runs/{requestId}/events` | SSE 读取本次运行事件 |
-| `POST` | `/api/user/ai/runs/{requestId}/cancel` | 取消当前生成 |
+| `POST` | `/api/user/agent/conversations` | 创建当前用户会话 |
+| `GET` | `/api/user/agent/conversations` | 分页查询本人会话 |
+| `GET` | `/api/user/agent/conversations/{id}` | 查询本人会话和最近消息 |
+| `PUT` | `/api/user/agent/conversations/{id}/close` | 关闭会话 |
+| `DELETE` | `/api/user/agent/conversations/{id}` | 逻辑删除本人会话 |
+| `POST` | `/api/user/agent/conversations/{id}/messages` | 提交消息并创建一次运行 |
+| `GET` | `/api/user/agent/runs/{requestId}/events` | SSE 读取本次运行事件 |
+| `POST` | `/api/user/agent/runs/{requestId}/cancel` | 取消当前生成 |
 
 所有路径参数资源都必须同时使用当前用户 ID 查询，禁止只按会话 ID 操作。
 
@@ -399,7 +399,7 @@ Agent 先抽取本轮信息，再执行风险判断：
   "data": {
     "requestId": "01J6EXAMPLE",
     "status": "ACCEPTED",
-    "eventUrl": "/api/user/ai/runs/01J6EXAMPLE/events"
+    "eventUrl": "/api/user/agent/runs/01J6EXAMPLE/events"
   }
 }
 ```
@@ -689,7 +689,7 @@ MVP 不新增 AI 表。当前两张表足以保存会话和消息；运行中的
 
 ```text
 medicine-server/src/main/java/com/medicine/
-├─ controller/user/ai/
+├─ controller/user/agent/
 │  ├─ UserAiConversationController.java
 │  └─ UserAiRunController.java
 ├─ controller/internal/ai/

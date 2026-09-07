@@ -60,6 +60,13 @@
 .chat-messages { flex: 1; padding: 18px; overflow-y: auto; background: #f7faf9; }
 .chat-message { width: fit-content; max-width: 82%; margin-bottom: 12px; padding: 10px 12px; color: #4b5f58; font-size: 13px; line-height: 1.6; background: #fff; border-radius: 4px 13px 13px; box-shadow: 0 2px 8px rgb(34 80 66 / 6%); }
 .chat-message.user { margin-left: auto; color: #fff; background: #188563; border-radius: 13px 4px 13px 13px; }
+.chat-message.error { color: #a63f35; background: #fff1ef; border: 1px solid #f2c6c1; }
+.chat-message.pending { color: #76837e; font-style: italic; }
+.chat-recommendations { display: grid; gap: 7px; margin-top: 9px; }
+.chat-recommendations button { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 8px 9px; color: #48625a; text-align: left; background: #edf8f3; border: 1px solid #d1e9df; border-radius: 8px; cursor: pointer; }
+.chat-recommendations button:hover { border-color: #62ad91; }
+.chat-recommendations strong { color: #157557; font-size: 12px; }
+.chat-recommendations span { font-size: 11px; line-height: 1.45; }
 .chat-notice { padding: 7px 15px; color: #9b7a3b; font-size: 10px; text-align: center; background: #fff9e9; }
 .chat-composer { display: flex; gap: 9px; padding: 13px; border-top: 1px solid #edf1ef; }
 .chat-panel-enter-active, .chat-panel-leave-active { transition: opacity 0.22s ease, transform 0.22s ease; }

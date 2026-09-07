@@ -6,12 +6,13 @@
 - `V002__simplify_to_13_tables.sql`：迁移数据并调整为当前 13 表结构。
 - `V003__store_drug_images_in_database.sql`：将药品图片改为 MySQL 二进制存储。
 - `V004__initialize_admin_account.sql`：初始化 BCrypt 加密的本地管理员账号。
+- `V005__add_ai_message_request_id.sql`：为 AI 消息增加幂等请求编号和联合唯一索引。
 
 V002 将品牌和说明书合并到 SPU，将库存合并到 SKU，增加药品分类关联和图片表，并移除
 员工、健康档案、安全规则、支付和独立库存等当前阶段不需要的结构。完整方案参见仓库根目录
 `docs/04-数据库设计.md`。
 
-脚本面向 MySQL 8.0+，使用 `utf8mb4` 和 InnoDB。V002、V003 是一次性结构迁移，不应在
+脚本面向 MySQL 8.0+，使用 `utf8mb4` 和 InnoDB。V002、V003、V005 是一次性结构迁移，不应在
 已有当前结构的数据库重复执行。药品批次、支付和多管理员权限在对应功能开发时通过新的
 顺序迁移添加。
 
@@ -33,4 +34,5 @@ mysql -uroot -p < V001__init_zysd_schema.sql
 mysql -uroot -p < V002__simplify_to_13_tables.sql
 mysql -uroot -p < V003__store_drug_images_in_database.sql
 mysql -uroot -p < V004__initialize_admin_account.sql
+mysql -uroot -p < V005__add_ai_message_request_id.sql
 ```

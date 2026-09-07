@@ -1,8 +1,9 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { catalogApi } from '@/api/catalog'
 import { useCartStore } from '@/stores/cart'
+import { useAiChatStore } from '@/stores/ai'
 import { useSessionStore } from '@/stores/session'
 
 export default {
@@ -10,6 +11,7 @@ export default {
   setup() {
     const session = useSessionStore()
     const cart = useCartStore()
+    const aiChat = useAiChatStore()
     const router = useRouter()
     const loading = ref(false)
     const categories = ref([])
@@ -23,15 +25,16 @@ export default {
     const expandedCategoryIds = ref(new Set())
     const chatOpen = ref(false)
     const chatInput = ref('')
-    const messages = ref([
-      { role: 'assistant', content: '你好，我是智药助手。可以告诉我你现在有哪些不舒服吗？' }
-    ])
+    const chatMessagesRef = ref(null)
 
     let searchTimer = null
     let requestSequence = 0
 
     const activeCategories = computed(() => categories.value)
     const selectedCategory = computed(() => activeCategories.value.find(item => item.id === selectedCategoryId.value))
+    const messages = computed(() => aiChat.messages)
+    const chatLoading = computed(() => aiChat.loadingHistory)
+    const chatSending = computed(() => aiChat.sending)
 
     const categoryRows = computed(() => {
       const sorted = [...activeCategories.value].sort((a, b) => a.sort - b.sort || a.id - b.id)
@@ -70,6 +73,16 @@ export default {
         loadProducts()
       }, 350)
     })
+
+    watch(() => session.user?.id, userId => {
+      // 登录用户发生变化时，立即清空内存中的上一位用户对话。
+      if (!userId || userId !== aiChat.currentUserId) {
+        aiChat.reset()
+        chatOpen.value = false
+      }
+    })
+
+    watch(() => aiChat.messages.length, scrollChatToBottom)
 
     async function loadCatalog() {
       loading.value = true
@@ -183,29 +196,50 @@ export default {
       router.push({ name: 'drug-detail', params: { id: product.id } })
     }
 
-    function openAiChat() {
+    async function openAiChat() {
       if (!session.isLoggedIn) {
         session.requireLogin('AI 用药助手')
         return
       }
       chatOpen.value = true
+      try {
+        await aiChat.initialize(session.user.id)
+      } catch (error) {
+        ElMessage.error(error.message || '历史会话加载失败，将在发送时创建新会话')
+      }
+      scrollChatToBottom()
     }
 
-    function sendMessage() {
+    async function sendMessage() {
       const content = chatInput.value.trim()
-      if (!content) return
-      messages.value.push({ role: 'user', content })
-      messages.value.push({
-        role: 'assistant',
-        content: '我已经收到你的描述。Agent 接口接入后，我会继续询问年龄、症状时长和过敏史，再给出安全的 OTC 药品建议。'
-      })
+      if (!content || aiChat.sending || aiChat.loadingHistory) return
       chatInput.value = ''
+      try {
+        await aiChat.send(session.user.id, content)
+      } catch (error) {
+        ElMessage.error(error.message || 'AI 服务暂时不可用')
+      }
+      scrollChatToBottom()
+    }
+
+    function openRecommendation(recommendation) {
+      if (!recommendation?.spuId) return
+      chatOpen.value = false
+      router.push({ name: 'drug-detail', params: { id: recommendation.spuId } })
+    }
+
+    function scrollChatToBottom() {
+      nextTick(() => {
+        const element = chatMessagesRef.value
+        if (element) element.scrollTop = element.scrollHeight
+      })
     }
 
     return {
       activeCategories, addToCart, categoryRows, changePage, changeSort, chatInput, chatOpen,
-      currentPage, ingredientSummary, isCategoryExpanded, keyword, loading, messages, openAiChat,
-      openDetail, price, products, selectCategory, selectCategoryRow, selectedCategory,
+      chatLoading, chatMessagesRef, chatSending, currentPage, ingredientSummary,
+      isCategoryExpanded, keyword, loading, messages, openAiChat, openDetail,
+      openRecommendation, price, products, selectCategory, selectCategoryRow, selectedCategory,
       selectedCategoryId, sendMessage, sortMode, total
     }
   }

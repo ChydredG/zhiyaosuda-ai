@@ -46,6 +46,7 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
             adminTokenService.revokeToken(token);
             throw new UnauthorizedException("管理员账号已被停用或锁定");
         }
+        // 在后续请求中添加了管理员ID参数
         request.setAttribute(ADMIN_ID_ATTRIBUTE, adminId);
         return true;
     }
