@@ -1,8 +1,10 @@
 package com.medicine.controller.internal;
 
 import com.medicine.controller.common.GlobalExceptionHandler;
+import com.medicine.pojo.agent.tools.AiDrugDetailVO;
 import com.medicine.pojo.agent.tools.AiDrugSearchRecordVO;
 import com.medicine.pojo.agent.tools.AiDrugSearchResponseVO;
+import com.medicine.pojo.agent.tools.AiDrugSkuVO;
 import com.medicine.service.AiDrugToolService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,12 +15,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,5 +84,48 @@ class AiToolsControllerTest {
                 .andExpect(jsonPath("$.records[0].hasAvailableSku").value(true));
 
         verify(aiDrugToolService).search(any());
+    }
+
+    @Test
+    void shouldReturnCamelCaseDrugDetail() throws Exception {
+        when(aiDrugToolService.detail(12L)).thenReturn(
+                AiDrugDetailVO.builder()
+                        .spuId(12L)
+                        .genericName("感冒灵颗粒")
+                        .approvalNumber("国药准字测试号")
+                        .adverseReactions("偶见不适")
+                        .build());
+
+        mockMvc.perform(get("/api/internal/ai/tools/drugs/12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spuId").value(12))
+                .andExpect(jsonPath("$.genericName").value("感冒灵颗粒"))
+                .andExpect(jsonPath("$.approvalNumber").value("国药准字测试号"))
+                .andExpect(jsonPath("$.adverseReactions").value("偶见不适"));
+
+        verify(aiDrugToolService).detail(12L);
+    }
+
+    @Test
+    void shouldReturnAvailableDrugSkus() throws Exception {
+        when(aiDrugToolService.listAvailableSkus(12L)).thenReturn(Arrays.asList(
+                AiDrugSkuVO.builder()
+                        .skuId(101L)
+                        .spuId(12L)
+                        .specification("10袋/盒")
+                        .salePrice(new BigDecimal("19.90"))
+                        .availableStock(8)
+                        .inStock(true)
+                        .build()
+        ));
+
+        mockMvc.perform(get("/api/internal/ai/tools/drugs/12/skus"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].skuId").value(101))
+                .andExpect(jsonPath("$[0].spuId").value(12))
+                .andExpect(jsonPath("$[0].availableStock").value(8))
+                .andExpect(jsonPath("$[0].inStock").value(true));
+
+        verify(aiDrugToolService).listAvailableSkus(eq(12L));
     }
 }

@@ -1,12 +1,14 @@
 package com.medicine.controller.internal;
 
+import com.medicine.pojo.agent.tools.AiDrugDetailVO;
 import com.medicine.pojo.agent.tools.AiDrugSearchRequest;
 import com.medicine.pojo.agent.tools.AiDrugSearchResponseVO;
-import com.medicine.pojo.entity.DrugSku;
+import com.medicine.pojo.agent.tools.AiDrugSkuVO;
 import com.medicine.service.AiDrugToolService;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * 该controller专门接收agent发来的请求，来查询药品相关信息
@@ -28,13 +30,13 @@ public class AiToolsController {
 
 
     @GetMapping("/drugs/{spuId}")
-    public DrugSku searchDrugsBySpuId(@PathVariable String spuId){
-        return null;
+    public AiDrugDetailVO getDrugDetail(@PathVariable Long spuId){
+        return aiDrugToolService.detail(spuId);
     }
 
     @GetMapping("/drugs/{spuId}/skus")
-    public DrugSku searchDrugsSkuBySpuId(@PathVariable String spuId){
-        return null;
+    public List<AiDrugSkuVO> listDrugSkus(@PathVariable Long spuId){
+        return aiDrugToolService.listAvailableSkus(spuId);
     }
 
 

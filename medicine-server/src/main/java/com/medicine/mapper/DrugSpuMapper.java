@@ -113,4 +113,30 @@ public interface DrugSpuMapper extends BaseMapper<DrugSpu> {
             @Param("terms") List<String> terms,
             @Param("limit") int limit
     );
+
+    /**
+     * 查询允许暴露给 AI 的单个药品。
+     *
+     * 详情接口可能被模型直接调用，因此不能只按主键读取；
+     * 必须再次校验上架状态、OTC 类型和启用分类。
+     */
+    @Select({
+            "SELECT spu.* ",
+            "FROM drug_spu spu ",
+            "WHERE spu.id = #{spuId} ",
+            "AND spu.deleted = 0 ",
+            "AND spu.status = 'ON_SALE' ",
+            "AND spu.otc_type IN ('OTC_A', 'OTC_B') ",
+            "AND EXISTS (",
+            "  SELECT 1 ",
+            "  FROM drug_category_relation relation ",
+            "  INNER JOIN drug_category category ",
+            "    ON category.id = relation.category_id ",
+            "  WHERE relation.spu_id = spu.id ",
+            "    AND category.deleted = 0 ",
+            "    AND category.status = 1",
+            ") ",
+            "LIMIT 1"
+    })
+    DrugSpu selectAiVisibleSpuById(@Param("spuId") Long spuId);
 }

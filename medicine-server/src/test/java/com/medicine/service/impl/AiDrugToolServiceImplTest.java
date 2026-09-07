@@ -2,9 +2,13 @@ package com.medicine.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medicine.common.exception.BusinessException;
+import com.medicine.mapper.DrugSkuMapper;
 import com.medicine.mapper.DrugSpuMapper;
+import com.medicine.pojo.agent.tools.AiDrugDetailVO;
 import com.medicine.pojo.agent.tools.AiDrugSearchRequest;
 import com.medicine.pojo.agent.tools.AiDrugSearchResponseVO;
+import com.medicine.pojo.agent.tools.AiDrugSkuVO;
+import com.medicine.pojo.entity.DrugSku;
 import com.medicine.pojo.entity.DrugSpu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,14 +17,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -34,11 +41,14 @@ class AiDrugToolServiceImplTest {
     @Mock
     private DrugSpuMapper drugSpuMapper;
 
+    @Mock
+    private DrugSkuMapper drugSkuMapper;
+
     private AiDrugToolServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new AiDrugToolServiceImpl(drugSpuMapper);
+        service = new AiDrugToolServiceImpl(drugSpuMapper, drugSkuMapper);
     }
 
     @Test
@@ -99,6 +109,49 @@ class AiDrugToolServiceImplTest {
         assertEquals(Arrays.asList(2L, 1L), idsCaptor.getValue());
     }
 
+    @Test
+    void shouldReturnControlledDrugDetail() {
+        DrugSpu spu = spu(12L, "感冒灵颗粒");
+        spu.setApprovalNumber("国药准字测试号");
+        spu.setDosage("开水冲服");
+        when(drugSpuMapper.selectAiVisibleSpuById(12L)).thenReturn(spu);
+
+        AiDrugDetailVO detail = service.detail(12L);
+
+        assertEquals(12L, detail.getSpuId());
+        assertEquals("感冒灵颗粒", detail.getGenericName());
+        assertEquals("国药准字测试号", detail.getApprovalNumber());
+        assertEquals("开水冲服", detail.getDosage());
+    }
+
+    @Test
+    void shouldRejectInvisibleDrugDetail() {
+        when(drugSpuMapper.selectAiVisibleSpuById(99L)).thenReturn(null);
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> service.detail(99L));
+
+        assertEquals("AI_DRUG_NOT_AVAILABLE", exception.getCode());
+    }
+
+    @Test
+    void shouldOnlyReturnSkusWithAvailableStock() {
+        when(drugSpuMapper.selectAiVisibleSpuById(12L))
+                .thenReturn(spu(12L, "感冒灵颗粒"));
+        when(drugSkuMapper.selectList(any())).thenReturn(Arrays.asList(
+                sku(101L, 12L, 10, 2),
+                sku(102L, 12L, 5, 5)
+        ));
+
+        List<AiDrugSkuVO> result = service.listAvailableSkus(12L);
+
+        assertEquals(1, result.size());
+        assertEquals(101L, result.get(0).getSkuId());
+        assertEquals(8, result.get(0).getAvailableStock());
+        assertFalse(result.isEmpty());
+    }
+
     private AiDrugSearchRequest request(List<String> terms, Integer limit) {
         AiDrugSearchRequest request = new AiDrugSearchRequest();
         request.setTerms(terms);
@@ -117,6 +170,23 @@ class AiDrugToolServiceImplTest {
                 .dosageForm("片剂")
                 .activeIngredients(new ObjectMapper().createArrayNode())
                 .indications("测试适应症")
+                .build();
+    }
+
+    private DrugSku sku(Long id, Long spuId, int stock, int locked) {
+        return DrugSku.builder()
+                .id(id)
+                .spuId(spuId)
+                .specification("10袋/盒")
+                .packageUnit("盒")
+                .salePrice(new BigDecimal("19.90"))
+                .marketPrice(new BigDecimal("22.00"))
+                .stockQuantity(stock)
+                .lockedQuantity(locked)
+                .minPurchaseQuantity(1)
+                .maxPurchaseQuantity(10)
+                .status(1)
+                .sort(0)
                 .build();
     }
 
