@@ -22,12 +22,15 @@ function normalizeMessage(message) {
   return {
     id: message?.id,
     localId: message?.localId || `message-${message?.id || createRequestId()}`,
+    requestId: message?.requestId,
     role: String(message?.role || 'ASSISTANT').toLowerCase(),
     content: message?.content || structured.answer || 'AI 暂未返回可展示内容。',
     recommendations: Array.isArray(structured.recommendations) ? structured.recommendations : [],
     missingQuestions: Array.isArray(structured.missingQuestions) ? structured.missingQuestions : [],
     safetyStatus: message?.safetyStatus,
     error: Boolean(message?.error),
+    retryable: Boolean(message?.retryable),
+    originalContent: message?.originalContent,
     createTime: message?.createTime
   }
 }
@@ -98,11 +101,28 @@ export const useAiChatStore = defineStore('aiChat', {
       if (!message || this.sending) return
 
       const requestId = createRequestId()
-      this.messages.push({
-        localId: `user-${requestId}`,
-        role: 'user',
-        content: message
-      })
+      return this.executeRequest(userId, requestId, message, true)
+    },
+
+    async retry(userId, failedMessage) {
+      const requestId = failedMessage?.requestId
+      const message = failedMessage?.originalContent?.trim()
+      if (!requestId || !message || this.sending) return
+
+      // 删除上一条本地错误提示；重试失败时 executeRequest 会重新添加。
+      this.messages = this.messages.filter(item => item.localId !== failedMessage.localId)
+      return this.executeRequest(userId, requestId, message, false)
+    },
+
+    async executeRequest(userId, requestId, message, appendUserMessage) {
+      if (appendUserMessage) {
+        this.messages.push({
+          localId: `user-${requestId}`,
+          requestId,
+          role: 'user',
+          content: message
+        })
+      }
       this.sending = true
 
       try {
@@ -115,9 +135,12 @@ export const useAiChatStore = defineStore('aiChat', {
       } catch (error) {
         this.messages.push(normalizeMessage({
           localId: `error-${requestId}`,
+          requestId,
           role: 'ASSISTANT',
           content: error.message || 'AI 服务暂时不可用，请稍后重试。',
-          error: true
+          error: true,
+          retryable: true,
+          originalContent: message
         }))
         throw error
       } finally {

@@ -8,10 +8,8 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.medicine.client.ai.AgentClient;
 import com.medicine.common.constant.AiConversationConstant;
 import com.medicine.common.exception.BusinessException;
-import com.medicine.common.utils.JsonUtils;
 import com.medicine.mapper.AiConversationMapper;
 import com.medicine.pojo.agent.message.client.AgentRecentMessage;
-import com.medicine.pojo.agent.message.client.AgentReply;
 import com.medicine.pojo.agent.message.client.AgentRunRequest;
 import com.medicine.pojo.agent.message.client.AgentRunResponse;
 import com.medicine.pojo.agent.message.dto.AiConversationCreateDTO;
@@ -39,14 +37,14 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
 
     private final AgentClient agentClient;
     private final AiMessageService aiMessageService;
-    private final JsonUtils jsonUtils;
+    private final AiConversationMessagePersistenceService messagePersistenceService;
 
     public AiConversationServiceImpl(AgentClient agentClient,
                                      AiMessageService aiMessageService,
-                                     JsonUtils jsonUtils) {
+                                     AiConversationMessagePersistenceService messagePersistenceService) {
         this.agentClient = agentClient;
         this.aiMessageService = aiMessageService;
-        this.jsonUtils = jsonUtils;
+        this.messagePersistenceService = messagePersistenceService;
     }
 
     /**
@@ -250,12 +248,7 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
         // 校验会话归属
         queryOneConversationByUCId(conversationId, userId, 1);
 
-        /*
-         查询真实历史信息列表，充当记忆上下文
-         有种情况可能是，用户发的aiMessage可能已经存到了数据库里，但是调用agent失败了
-         前端再次发出请求到这个方法中，正常进行，下面的历史信息列表可能包含了用户之前发的aiMessage
-         所以在获取历史列表时，需要排除当前requestId
-         */
+        // 查询真实历史消息作为上下文，并排除当前 requestId，兼容旧流程留下的未完成 USER 消息。
         List<AiMessage> aiMessageList = aiMessageService.listRecentContextMessages(conversationId, requestId);
 
         // 将AiMessage批量转换成AgentRecentMessage，AgentRecentMessage中只有role和message两个属性
@@ -276,27 +269,6 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
                         .eq(AiMessage::getRole, "USER")
                         .one();
 
-        /*
-         如果没有找到ai回复，但是已存在已保存的用户请求，下面是若不存在，则保存用户发的信息，之后再调用agent
-         */
-        if (existingUser == null){
-            // 保存当前用户发的信息
-            AiMessage userMessage = AiMessage.builder()
-                    .conversationId(conversationId)
-                    .requestId(requestId)
-                    .role("USER")
-                    .content(message)
-                    .safetyStatus("PASS")
-                    .createTime(LocalDateTime.now())
-                    .build();
-
-            if (!aiMessageService.save(userMessage)) {
-                throw new BusinessException(
-                        "AI_USER_MESSAGE_SAVE_FAILED",
-                        "保存用户消息失败"
-                );
-            }
-        }
         // 如果用户信息存在，但前端没收到，重复发送的请求内容与之前收到的不一致！抛出异常！
         if (existingUser != null
                 && !message.equals(existingUser.getContent())) {
@@ -358,36 +330,15 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
             );
         }
 
-        // 拿到响应的关键内容，并将agent的回答保存到数据库中
-        AgentReply reply = agentRunResponse.getResult();
-
-        AiMessage assistantMessage =
-                AiMessage.builder()
-                        .conversationId(conversationId)
-                        .requestId(requestId)
-                        .role("ASSISTANT")
-                        .content(reply.getAnswer())
-                        .structuredContent(jsonUtils.objToJsonNode(reply))
-                        .safetyStatus("PASS")
-                        .createTime(LocalDateTime.now())
-                        .build();
-
-        if (!aiMessageService.save(assistantMessage)) {
-            throw new BusinessException(
-                    "AI_ASSISTANT_MESSAGE_SAVE_FAILED",
-                    "保存 AI 回答失败"
-            );
-        }
-
-        // 更新会话时间
-        lambdaUpdate()
-                .eq(AiConversation::getId, conversationId)
-                .eq(AiConversation::getUserId, userId)
-                .set(AiConversation::getRiskLevel, reply.getRiskLevel())
-                .set(AiConversation::getModelName, agentRunResponse.getMode())
-                .set(AiConversation::getLastMessageTime, LocalDateTime.now())
-                .set(AiConversation::getUpdateTime, LocalDateTime.now())
-                .update();
+        // 只有 Agent 完整成功后，才进入短事务保存本轮消息。
+        AiMessage assistantMessage = messagePersistenceService.saveCompletedRound(
+                userId,
+                conversationId,
+                requestId,
+                message,
+                existingUser == null,
+                agentRunResponse
+        );
 
         // 将agent返回的消息转换成给前端的数据结构
         AiMessageVO assistantMessageVO = toAiMessageVO(assistantMessage);

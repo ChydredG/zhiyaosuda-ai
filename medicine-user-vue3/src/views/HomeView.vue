@@ -107,6 +107,15 @@
             :class="[message.role, { error: message.error }]"
           >
             <div>{{ message.content }}</div>
+            <button
+              v-if="message.error && message.retryable"
+              type="button"
+              class="chat-retry-button"
+              :disabled="chatSending"
+              @click="retryMessage(message)"
+            >
+              重新尝试
+            </button>
             <div v-if="message.recommendations?.length" class="chat-recommendations">
               <button
                 v-for="item in message.recommendations"

@@ -222,6 +222,16 @@ export default {
       scrollChatToBottom()
     }
 
+    async function retryMessage(message) {
+      if (aiChat.sending || aiChat.loadingHistory) return
+      try {
+        await aiChat.retry(session.user.id, message)
+      } catch (error) {
+        ElMessage.error(error.message || 'AI 服务暂时不可用')
+      }
+      scrollChatToBottom()
+    }
+
     function openRecommendation(recommendation) {
       if (!recommendation?.spuId) return
       chatOpen.value = false
@@ -240,7 +250,7 @@ export default {
       chatLoading, chatMessagesRef, chatSending, currentPage, ingredientSummary,
       isCategoryExpanded, keyword, loading, messages, openAiChat, openDetail,
       openRecommendation, price, products, selectCategory, selectCategoryRow, selectedCategory,
-      selectedCategoryId, sendMessage, sortMode, total
+      selectedCategoryId, sendMessage, retryMessage, sortMode, total
     }
   }
 }
