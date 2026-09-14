@@ -73,7 +73,7 @@
                 <div class="price-block">
                   <span v-if="product.preferredSku">¥</span><strong>{{ price(product) }}</strong><small>/{{ product.preferredSku?.packageUnit || '盒' }}</small>
                 </div>
-                <el-button type="primary" round :disabled="!product.inStock" @click.stop="addToCart(product)">加入购物车</el-button>
+                <el-button type="primary" plain round @click.stop="openDetail(product)">选择规格</el-button>
               </div>
             </div>
           </article>
@@ -99,53 +99,88 @@
           <div><strong>智药助手</strong><span>帮你整理需求并筛选 OTC 药品</span></div>
           <button type="button" aria-label="关闭聊天框" @click="chatOpen = false">×</button>
         </header>
-        <div ref="chatMessagesRef" v-loading="chatLoading" class="chat-messages">
-          <div
-            v-for="message in messages"
-            :key="message.id || message.localId"
-            class="chat-message"
-            :class="[message.role, { error: message.error }]"
-          >
-            <div>{{ message.content }}</div>
+        <div class="chat-workspace">
+          <aside v-loading="conversationLoading" class="chat-sidebar">
             <button
-              v-if="message.error && message.retryable"
               type="button"
-              class="chat-retry-button"
-              :disabled="chatSending"
-              @click="retryMessage(message)"
+              class="new-conversation-button"
+              :disabled="chatSending || chatLoading"
+              @click="createConversation"
             >
-              重新尝试
+              <span aria-hidden="true">＋</span>
+              新对话
             </button>
-            <div v-if="message.recommendations?.length" class="chat-recommendations">
+            <div class="chat-conversation-list">
               <button
-                v-for="item in message.recommendations"
-                :key="`${item.spuId}-${item.skuId || 0}`"
+                v-for="conversation in chatConversations"
+                :key="conversation.id"
                 type="button"
-                @click="openRecommendation(item)"
+                class="chat-conversation-item"
+                :class="{ active: conversation.id === currentConversationId }"
+                :disabled="chatSending || chatLoading"
+                @click="changeConversation(conversation.id)"
               >
-                <strong>查看候选药品</strong>
-                <span>{{ item.reason }}</span>
+                <span>{{ conversation.title || '新对话' }}</span>
+                <small>会话 #{{ conversation.id }}</small>
               </button>
+              <p v-if="!conversationLoading && !chatConversations.length" class="chat-conversation-empty">
+                暂无会话
+              </p>
+            </div>
+          </aside>
+          <div class="chat-main">
+            <div ref="chatMessagesRef" v-loading="chatLoading" class="chat-messages">
+              <div
+                v-for="message in messages"
+                :key="message.id || message.localId"
+                class="chat-message"
+                :class="[message.role, { error: message.error }]"
+              >
+                <div v-if="message.role === 'assistant'" class="chat-message-content" v-html="messageHtml(message)"></div>
+                <div v-else class="chat-message-content">{{ message.content }}</div>
+                <button
+                  v-if="message.error && message.retryable"
+                  type="button"
+                  class="chat-retry-button"
+                  :disabled="chatSending"
+                  @click="retryMessage(message)"
+                >
+                  重新尝试
+                </button>
+                <div v-if="message.recommendations?.length" class="chat-recommendations">
+                  <ai-drug-recommendation-card
+                    v-for="item in message.recommendations"
+                    :key="`${item.spuId}-${item.skuId || 0}`"
+                    :recommendation="item"
+                    @select="openRecommendation"
+                  />
+                </div>
+              </div>
+              <div v-if="chatSending" class="chat-message assistant pending">正在分析并查询平台药品…</div>
+            </div>
+            <div class="chat-notice">AI 建议仅供参考，不能替代医生或药师。</div>
+            <div class="chat-composer">
+              <el-input
+                v-model="chatInput"
+                maxlength="2000"
+                :disabled="chatSending || chatLoading"
+                placeholder="描述你的症状或用药需求…"
+                @keyup.enter.exact="sendMessage"
+              />
+              <el-button type="primary" circle :disabled="chatLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
             </div>
           </div>
-          <div v-if="chatSending" class="chat-message assistant pending">正在分析并查询平台药品…</div>
-        </div>
-        <div class="chat-notice">AI 建议仅供参考，不能替代医生或药师。</div>
-        <div class="chat-composer">
-          <el-input
-            v-model="chatInput"
-            maxlength="2000"
-            :disabled="chatSending || chatLoading"
-            placeholder="描述你的症状或用药需求…"
-            @keyup.enter.exact="sendMessage"
-          />
-          <el-button type="primary" circle :disabled="chatLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
         </div>
       </section>
     </transition>
     <button v-if="!chatOpen" type="button" class="ai-floating-button" aria-label="打开 AI 用药助手" @click="openAiChat">
       <span>AI</span><small>问药</small>
     </button>
+    <drug-detail-dialog
+      v-model="detailDialogOpen"
+      :spu-id="detailSpuId"
+      :initial-sku-id="detailSkuId"
+    />
   </section>
 </template>
 

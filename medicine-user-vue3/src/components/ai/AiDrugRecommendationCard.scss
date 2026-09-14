@@ -1,0 +1,9 @@
+.ai-drug-card { display: grid; grid-template-columns: 58px minmax(0, 1fr) 14px; gap: 10px; align-items: center; width: 100%; padding: 9px; color: #48625a; text-align: left; background: #fff; border: 1px solid #d1e9df; border-radius: 10px; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.ai-drug-card:hover { border-color: #62ad91; box-shadow: 0 5px 14px rgb(23 117 87 / 10%); transform: translateY(-1px); }
+.ai-drug-image { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; overflow: hidden; color: #16805f; font-weight: 800; background: #f0f7f4; border-radius: 8px; }
+.ai-drug-image :deep(.el-image) { width: 100%; height: 100%; }
+.ai-drug-content { display: flex; flex-direction: column; min-width: 0; }
+.ai-drug-content strong { overflow: hidden; color: #165f4a; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ai-drug-content small { margin-top: 2px; overflow: hidden; color: #76867f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.ai-drug-content p { display: -webkit-box; margin: 5px 0 0; overflow: hidden; color: #60736c; font-size: 10px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ai-drug-arrow { color: #3d9275; font-size: 20px; }

@@ -90,7 +90,8 @@ a {
   color: var(--brand-color);
 }
 
-.nav-links .router-link-active {
+.nav-links .router-link-active,
+.nav-links button.active {
   color: var(--brand-color);
   font-weight: 700;
 }

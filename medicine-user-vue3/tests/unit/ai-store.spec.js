@@ -5,6 +5,7 @@ import { useAiChatStore } from '@/stores/ai'
 jest.mock('@/api/ai', () => ({
   aiApi: {
     createConversation: jest.fn(),
+    listConversations: jest.fn(),
     listMessages: jest.fn(),
     sendMessage: jest.fn()
   }
@@ -15,7 +16,8 @@ describe('AI chat store retry', () => {
     setActivePinia(createPinia())
     localStorage.clear()
     aiApi.createConversation.mockReset().mockResolvedValue({ id: 12 })
-    aiApi.listMessages.mockReset()
+    aiApi.listConversations.mockReset().mockResolvedValue({ records: [] })
+    aiApi.listMessages.mockReset().mockResolvedValue({ records: [] })
     aiApi.sendMessage.mockReset()
   })
 
@@ -46,5 +48,43 @@ describe('AI chat store retry', () => {
     expect(store.messages.filter(message => message.role === 'user')).toHaveLength(1)
     expect(store.messages.some(message => message.retryable)).toBe(false)
     expect(store.messages.at(-1).content).toBe('查询成功')
+  })
+
+  it('loads active conversations and switches message history', async () => {
+    const store = useAiChatStore()
+    localStorage.setItem('medicine_ai_conversation_7', '12')
+    aiApi.listConversations.mockResolvedValue({
+      records: [
+        { id: 12, title: '感冒咨询', status: 'ACTIVE' },
+        { id: 13, title: '用药咨询', status: 'ACTIVE' },
+        { id: 14, title: '已关闭', status: 'CLOSED' }
+      ]
+    })
+    aiApi.listMessages
+      .mockResolvedValueOnce({ records: [{ id: 1, role: 'USER', content: '问题一' }] })
+      .mockResolvedValueOnce({ records: [{ id: 2, role: 'USER', content: '问题二' }] })
+
+    await store.initialize(7)
+    expect(store.conversations.map(item => item.id)).toEqual([12, 13])
+    expect(store.conversationId).toBe(12)
+    expect(store.messages.at(-1).content).toBe('问题一')
+
+    await store.selectConversation(7, 13)
+    expect(store.conversationId).toBe(13)
+    expect(store.messages.at(-1).content).toBe('问题二')
+    expect(localStorage.getItem('medicine_ai_conversation_7')).toBe('13')
+  })
+
+  it('creates a separately selectable conversation', async () => {
+    const store = useAiChatStore()
+    await store.initialize(7)
+    aiApi.createConversation.mockResolvedValue({ id: 21, title: '新对话 09-14 10:30', status: 'ACTIVE' })
+
+    await store.createNewConversation(7)
+
+    expect(store.conversationId).toBe(21)
+    expect(store.conversations[0].id).toBe(21)
+    expect(store.messages).toHaveLength(1)
+    expect(aiApi.createConversation).toHaveBeenCalledWith(expect.stringMatching(/^新对话 \d{2}-\d{2} \d{2}:\d{2}$/))
   })
 })

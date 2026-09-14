@@ -21,6 +21,7 @@ export default {
       const phone = session.user?.phone || ''
       return phone.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone
     })
+    const isCartRoute = computed(() => router.currentRoute.value.name === 'cart')
 
     onMounted(async () => {
       await session.restore()
@@ -128,6 +129,7 @@ export default {
       loggingIn,
       login,
       loginForm,
+      isCartRoute,
       maskedPhone,
       openProtectedModule,
       sendCode,

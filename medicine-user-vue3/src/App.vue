@@ -8,7 +8,14 @@
         </router-link>
         <nav class="nav-links">
           <router-link to="/">首页</router-link>
-          <button type="button" @click="openProtectedModule('购物车', '/cart')">购物车{{ cart.itemCount ? ` (${cart.itemCount})` : '' }}</button>
+          <button
+            type="button"
+            :class="{ active: isCartRoute }"
+            :aria-current="isCartRoute ? 'page' : undefined"
+            @click="openProtectedModule('购物车', '/cart')"
+          >
+            购物车{{ cart.kindCount ? ` (${cart.kindCount})` : '' }}
+          </button>
           <button type="button" @click="openProtectedModule('我的订单')">我的订单</button>
         </nav>
         <el-button

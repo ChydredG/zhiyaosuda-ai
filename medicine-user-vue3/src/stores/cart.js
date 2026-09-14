@@ -9,11 +9,14 @@ export const useCartStore = defineStore('cart', {
     selectedAmount: 0
   }),
   getters: {
-    invalidCount: state => state.items.filter(item => !item.valid).length
+    invalidCount: state => state.items.filter(item => !item.valid).length,
+    kindCount: state => state.items.length
   },
   actions: {
     apply(cart) {
-      this.items = cart?.items || []
+      // 后端更新数量时会刷新 updateTime；按更新时间展示会导致商品跳动。
+      // 前端统一按购物车条目 ID 排序，让数量、勾选等操作前后位置保持稳定。
+      this.items = [...(cart?.items || [])].sort((left, right) => Number(right.id) - Number(left.id))
       this.itemCount = Number(cart?.itemCount || 0)
       this.selectedCount = Number(cart?.selectedCount || 0)
       this.selectedAmount = Number(cart?.selectedAmount || 0)

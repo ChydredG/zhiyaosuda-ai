@@ -24,16 +24,28 @@
             <el-tag v-if="!item.valid" type="danger" size="small">{{ item.invalidReason }}</el-tag>
             <small v-else>可售库存 {{ item.availableStock }} 件</small>
           </div>
-          <div class="cart-price">¥<strong>{{ money(item.salePrice) }}</strong></div>
-          <el-input-number
-            :model-value="item.quantity"
-            :min="item.minPurchaseQuantity"
-            :max="Math.max(item.minPurchaseQuantity, Math.min(item.maxPurchaseQuantity, item.availableStock || item.maxPurchaseQuantity))"
-            :disabled="!item.valid || busyId === item.id"
-            controls-position="right"
-            @change="quantity => updateQuantity(item, quantity)"
-          />
-          <div class="line-total">¥{{ money(Number(item.salePrice) * item.quantity) }}</div>
+          <div class="cart-purchase-controls">
+            <div class="cart-price">
+              <small>单价</small>
+              <strong>￥{{ money(item.salePrice) }}</strong>
+            </div>
+            <div class="cart-quantity">
+              <small>数量</small>
+              <el-input-number
+                :model-value="item.quantity"
+                :min="item.minPurchaseQuantity"
+                :max="Math.max(item.minPurchaseQuantity, Math.min(item.maxPurchaseQuantity, item.availableStock || item.maxPurchaseQuantity))"
+                :disabled="!item.valid || busyId === item.id"
+                size="small"
+                controls-position="right"
+                @change="quantity => updateQuantity(item, quantity)"
+              />
+            </div>
+            <div class="line-total">
+              <small>合计</small>
+              <strong>￥{{ money(Number(item.salePrice) * item.quantity) }}</strong>
+            </div>
+          </div>
           <el-button link type="danger" :loading="busyId === item.id" @click="removeItem(item)">删除</el-button>
         </article>
       </main>

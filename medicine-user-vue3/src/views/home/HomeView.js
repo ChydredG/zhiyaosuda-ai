@@ -1,18 +1,18 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { catalogApi } from '@/api/catalog'
-import { useCartStore } from '@/stores/cart'
+import AiDrugRecommendationCard from '@/components/ai/AiDrugRecommendationCard.vue'
+import DrugDetailDialog from '@/components/drug/DrugDetailDialog.vue'
 import { useAiChatStore } from '@/stores/ai'
 import { useSessionStore } from '@/stores/session'
+import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'HomeView',
+  components: { AiDrugRecommendationCard, DrugDetailDialog },
   setup() {
     const session = useSessionStore()
-    const cart = useCartStore()
     const aiChat = useAiChatStore()
-    const router = useRouter()
     const loading = ref(false)
     const categories = ref([])
     const products = ref([])
@@ -26,6 +26,9 @@ export default {
     const chatOpen = ref(false)
     const chatInput = ref('')
     const chatMessagesRef = ref(null)
+    const detailDialogOpen = ref(false)
+    const detailSpuId = ref(null)
+    const detailSkuId = ref(null)
 
     let searchTimer = null
     let requestSequence = 0
@@ -33,7 +36,10 @@ export default {
     const activeCategories = computed(() => categories.value)
     const selectedCategory = computed(() => activeCategories.value.find(item => item.id === selectedCategoryId.value))
     const messages = computed(() => aiChat.messages)
+    const chatConversations = computed(() => aiChat.conversations)
+    const currentConversationId = computed(() => aiChat.conversationId)
     const chatLoading = computed(() => aiChat.loadingHistory)
+    const conversationLoading = computed(() => aiChat.loadingConversations)
     const chatSending = computed(() => aiChat.sending)
 
     const categoryRows = computed(() => {
@@ -175,25 +181,15 @@ export default {
         .filter(item => item.name)
     }
 
-    async function addToCart(product) {
-      if (!session.isLoggedIn) {
-        session.requireLogin('/cart')
-        return
-      }
-      if (!product.inStock) {
-        ElMessage.warning('当前药品暂时缺货')
-        return
-      }
-      try {
-        await cart.add(product.preferredSku.id, 1)
-        ElMessage.success('已加入购物车')
-      } catch (error) {
-        ElMessage.error(error.message || '加入购物车失败')
-      }
+    function openDetail(product) {
+      openDrugDialog(product?.id)
     }
 
-    function openDetail(product) {
-      router.push({ name: 'drug-detail', params: { id: product.id } })
+    function openDrugDialog(spuId, skuId = null) {
+      if (!spuId) return
+      detailSpuId.value = spuId
+      detailSkuId.value = skuId
+      detailDialogOpen.value = true
     }
 
     async function openAiChat() {
@@ -206,6 +202,26 @@ export default {
         await aiChat.initialize(session.user.id)
       } catch (error) {
         ElMessage.error(error.message || '历史会话加载失败，将在发送时创建新会话')
+      }
+      scrollChatToBottom()
+    }
+
+    async function changeConversation(conversationId) {
+      if (!conversationId || aiChat.sending || aiChat.loadingHistory) return
+      try {
+        await aiChat.selectConversation(session.user.id, Number(conversationId))
+      } catch (error) {
+        ElMessage.error(error.message || '会话切换失败')
+      }
+      scrollChatToBottom()
+    }
+
+    async function createConversation() {
+      if (aiChat.sending || aiChat.loadingHistory) return
+      try {
+        await aiChat.createNewConversation(session.user.id)
+      } catch (error) {
+        ElMessage.error(error.message || '新建会话失败')
       }
       scrollChatToBottom()
     }
@@ -234,8 +250,11 @@ export default {
 
     function openRecommendation(recommendation) {
       if (!recommendation?.spuId) return
-      chatOpen.value = false
-      router.push({ name: 'drug-detail', params: { id: recommendation.spuId } })
+      openDrugDialog(recommendation.spuId, recommendation.skuId)
+    }
+
+    function messageHtml(message) {
+      return renderMarkdown(message?.content)
     }
 
     function scrollChatToBottom() {
@@ -246,10 +265,11 @@ export default {
     }
 
     return {
-      activeCategories, addToCart, categoryRows, changePage, changeSort, chatInput, chatOpen,
-      chatLoading, chatMessagesRef, chatSending, currentPage, ingredientSummary,
-      isCategoryExpanded, keyword, loading, messages, openAiChat, openDetail,
-      openRecommendation, price, products, selectCategory, selectCategoryRow, selectedCategory,
+      activeCategories, categoryRows, changeConversation, changePage, changeSort, chatConversations,
+      chatInput, chatOpen, chatLoading, chatMessagesRef, chatSending,
+      conversationLoading, createConversation, currentConversationId, currentPage, ingredientSummary,
+      detailDialogOpen, detailSkuId, detailSpuId, isCategoryExpanded, keyword, loading, messages, openAiChat, openDetail,
+      messageHtml, openRecommendation, price, products, selectCategory, selectCategoryRow, selectedCategory,
       selectedCategoryId, sendMessage, retryMessage, sortMode, total
     }
   }

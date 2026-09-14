@@ -7,6 +7,10 @@ const WELCOME_MESSAGE = {
   content: '你好，我是智药助手。可以描述你的用药需求，我会先帮你整理信息。'
 }
 
+function welcomeMessage() {
+  return { ...WELCOME_MESSAGE }
+}
+
 function storageKey(userId) {
   // 每个用户使用独立 Key，避免同一浏览器切换账号后读取他人的会话 ID。
   return `medicine_ai_conversation_${userId}`
@@ -15,6 +19,15 @@ function storageKey(userId) {
 function createRequestId() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID()
   return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+function createConversationTitle() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  const hour = String(now.getHours()).padStart(2, '0')
+  const minute = String(now.getMinutes()).padStart(2, '0')
+  return `新对话 ${month}-${day} ${hour}:${minute}`
 }
 
 function normalizeMessage(message) {
@@ -39,8 +52,10 @@ export const useAiChatStore = defineStore('aiChat', {
   state: () => ({
     currentUserId: null,
     conversationId: null,
-    messages: [{ ...WELCOME_MESSAGE }],
+    conversations: [],
+    messages: [welcomeMessage()],
     initialized: false,
+    loadingConversations: false,
     loadingHistory: false,
     sending: false
   }),
@@ -49,8 +64,10 @@ export const useAiChatStore = defineStore('aiChat', {
     reset() {
       this.currentUserId = null
       this.conversationId = null
-      this.messages = [{ ...WELCOME_MESSAGE }]
+      this.conversations = []
+      this.messages = [welcomeMessage()]
       this.initialized = false
+      this.loadingConversations = false
       this.loadingHistory = false
       this.sending = false
     },
@@ -61,39 +78,69 @@ export const useAiChatStore = defineStore('aiChat', {
 
       this.reset()
       this.currentUserId = userId
-      const savedId = localStorage.getItem(storageKey(userId))
-      if (!savedId) {
-        this.initialized = true
-        return
-      }
-
-      this.loadingHistory = true
+      this.loadingConversations = true
       try {
-        const page = await aiApi.listMessages(savedId, { size: 50 })
-        const history = (page?.records || [])
-          .filter(item => ['USER', 'ASSISTANT'].includes(String(item.role).toUpperCase()))
-          .map(normalizeMessage)
-        this.conversationId = Number(savedId)
-        this.messages = [{ ...WELCOME_MESSAGE }, ...history]
+        const page = await aiApi.listConversations({ current: 1, size: 50 })
+        this.conversations = (page?.records || [])
+          .filter(item => String(item.status).toUpperCase() === 'ACTIVE')
+
+        const savedId = Number(localStorage.getItem(storageKey(userId)))
+        const selected = this.conversations.find(item => Number(item.id) === savedId) || this.conversations[0]
+
+        if (selected) {
+          await this.loadConversationMessages(userId, selected.id)
+        } else {
+          localStorage.removeItem(storageKey(userId))
+        }
       } catch (error) {
-        // 会话被删除或过期时丢弃本地 ID，下次发送会自动创建新会话。
+        // 列表或历史加载失败时丢弃本地选择，下次发送可以重新创建会话。
         localStorage.removeItem(storageKey(userId))
         this.conversationId = null
         throw error
       } finally {
         this.initialized = true
+        this.loadingConversations = false
+      }
+    },
+
+    async loadConversationMessages(userId, conversationId) {
+      this.loadingHistory = true
+      try {
+        const page = await aiApi.listMessages(conversationId, { size: 50 })
+        const history = (page?.records || [])
+          .filter(item => ['USER', 'ASSISTANT'].includes(String(item.role).toUpperCase()))
+          .map(normalizeMessage)
+        this.conversationId = Number(conversationId)
+        this.messages = [welcomeMessage(), ...history]
+        localStorage.setItem(storageKey(userId), String(conversationId))
+      } finally {
         this.loadingHistory = false
       }
+    },
+
+    async selectConversation(userId, conversationId) {
+      if (Number(conversationId) === Number(this.conversationId)) return
+      const exists = this.conversations.some(item => Number(item.id) === Number(conversationId))
+      if (!exists) throw new Error('选择的会话不存在或已经关闭')
+      await this.loadConversationMessages(userId, conversationId)
+    },
+
+    async createNewConversation(userId, resetMessages = true) {
+      if (!this.initialized || this.currentUserId !== userId) await this.initialize(userId)
+
+      const conversation = await aiApi.createConversation(createConversationTitle())
+      this.conversations = [conversation, ...this.conversations.filter(item => item.id !== conversation.id)]
+      this.conversationId = Number(conversation.id)
+      if (resetMessages) this.messages = [welcomeMessage()]
+      localStorage.setItem(storageKey(userId), String(conversation.id))
+      return this.conversationId
     },
 
     async ensureConversation(userId) {
       if (!this.initialized || this.currentUserId !== userId) await this.initialize(userId)
       if (this.conversationId) return this.conversationId
-
-      const conversation = await aiApi.createConversation()
-      this.conversationId = conversation.id
-      localStorage.setItem(storageKey(userId), String(conversation.id))
-      return this.conversationId
+      // 自动创建发生在用户已经点击发送之后，保留当前本地用户消息。
+      return this.createNewConversation(userId, false)
     },
 
     async send(userId, content) {
