@@ -17,6 +17,9 @@ public class AiChatResponseVO {
     /** 当前会话主键。 */
     private Long conversationId;
 
+    /** 当前会话标题；首轮成功后由 Agent 根据对话内容生成。 */
+    private String conversationTitle;
+
     /** 已通过 Java 校验并成功落库的助手消息。 */
     private AiMessageVO assistantMessage;
 }

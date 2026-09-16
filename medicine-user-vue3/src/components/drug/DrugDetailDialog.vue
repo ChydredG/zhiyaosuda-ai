@@ -66,7 +66,6 @@
             <div class="dialog-price">
               <small>销售价</small>
               <strong>￥{{ selectedSku ? money(selectedSku.salePrice) : '--' }}</strong>
-              <del v-if="selectedSku?.marketPrice">￥{{ money(selectedSku.marketPrice) }}</del>
             </div>
 
             <div class="dialog-sku-section">

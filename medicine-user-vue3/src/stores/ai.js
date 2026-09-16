@@ -21,15 +21,6 @@ function createRequestId() {
   return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-function createConversationTitle() {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const hour = String(now.getHours()).padStart(2, '0')
-  const minute = String(now.getMinutes()).padStart(2, '0')
-  return `新对话 ${month}-${day} ${hour}:${minute}`
-}
-
 function normalizeMessage(message) {
   const structured = message?.structuredContent || {}
   return {
@@ -128,12 +119,19 @@ export const useAiChatStore = defineStore('aiChat', {
     async createNewConversation(userId, resetMessages = true) {
       if (!this.initialized || this.currentUserId !== userId) await this.initialize(userId)
 
-      const conversation = await aiApi.createConversation(createConversationTitle())
+      const conversation = await aiApi.createConversation()
       this.conversations = [conversation, ...this.conversations.filter(item => item.id !== conversation.id)]
       this.conversationId = Number(conversation.id)
       if (resetMessages) this.messages = [welcomeMessage()]
       localStorage.setItem(storageKey(userId), String(conversation.id))
       return this.conversationId
+    },
+
+    async startNewConversation(userId) {
+      if (!this.initialized || this.currentUserId !== userId) await this.initialize(userId)
+      this.conversationId = null
+      this.messages = [welcomeMessage()]
+      localStorage.removeItem(storageKey(userId))
     },
 
     async ensureConversation(userId) {
@@ -177,6 +175,13 @@ export const useAiChatStore = defineStore('aiChat', {
         const response = await aiApi.sendMessage(conversationId, { requestId, message })
         const assistantMessage = response?.assistantMessage
         if (!assistantMessage) throw new Error('Java 后端未返回 assistantMessage')
+        if (response?.conversationTitle) {
+          this.conversations = this.conversations.map(conversation => (
+            Number(conversation.id) === Number(conversationId)
+              ? { ...conversation, title: response.conversationTitle }
+              : conversation
+          ))
+        }
         this.messages.push(normalizeMessage(assistantMessage))
         return response
       } catch (error) {

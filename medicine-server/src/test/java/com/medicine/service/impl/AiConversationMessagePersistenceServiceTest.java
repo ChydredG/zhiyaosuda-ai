@@ -69,7 +69,7 @@ class AiConversationMessagePersistenceServiceTest {
         when(aiConversationMapper.update(isNull(), any())).thenReturn(1);
 
         AiMessage assistant = service.saveCompletedRound(
-                7L, 12L, "request-1", "感冒灵有哪些规格？", true, response
+                7L, 12L, "request-1", "感冒灵有哪些规格？", true, response, "感冒灵规格咨询"
         );
 
         ArgumentCaptor<AiMessage> messageCaptor = ArgumentCaptor.forClass(AiMessage.class);
@@ -86,7 +86,7 @@ class AiConversationMessagePersistenceServiceTest {
         when(aiConversationMapper.update(isNull(), any())).thenReturn(1);
 
         service.saveCompletedRound(
-                7L, 12L, "request-1", "感冒灵有哪些规格？", false, response()
+                7L, 12L, "request-1", "感冒灵有哪些规格？", false, response(), null
         );
 
         ArgumentCaptor<AiMessage> messageCaptor = ArgumentCaptor.forClass(AiMessage.class);
@@ -101,7 +101,7 @@ class AiConversationMessagePersistenceServiceTest {
         assertThrows(
                 BusinessException.class,
                 () -> service.saveCompletedRound(
-                        7L, 12L, "request-1", "感冒灵有哪些规格？", true, response()
+                        7L, 12L, "request-1", "感冒灵有哪些规格？", true, response(), "感冒灵规格咨询"
                 )
         );
 
@@ -113,6 +113,7 @@ class AiConversationMessagePersistenceServiceTest {
         reply.setIntent("SPECIFICATION_COMPARE");
         reply.setRiskLevel("SELF_CARE");
         reply.setAnswer("查询成功");
+        reply.setConversationTitle("感冒灵规格咨询");
         reply.setMissingQuestions(Collections.emptyList());
         reply.setRecommendations(Collections.emptyList());
         reply.setNeedHumanHandoff(false);

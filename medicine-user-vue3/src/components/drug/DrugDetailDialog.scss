@@ -20,7 +20,6 @@
 .dialog-price { display: flex; align-items: baseline; gap: 12px; margin: 14px 0; padding: 13px 15px; background: #fff6f2; border-radius: 9px; }
 .dialog-price small { color: #7b8984; }
 .dialog-price strong { color: #e65035; font-size: 25px; }
-.dialog-price del { color: #a0aaa6; font-size: 12px; }
 .dialog-sku-section { margin: 15px 0; }
 .dialog-sku-section > label { display: block; margin-bottom: 8px; color: #65766f; font-size: 12px; }
 .dialog-sku-options { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -37,4 +36,12 @@
 .dialog-instruction-heading strong { color: #203d34; font-size: 17px; }
 .dialog-instruction-heading small { color: #929f9a; }
 .dialog-instructions p { margin: 0; color: #687972; font-size: 13px; line-height: 1.8; white-space: pre-line; }
-@media (max-width: 700px) { .dialog-detail-body { max-height: 75vh; } .dialog-detail-hero { grid-template-columns: 1fr; } .dialog-main-image { height: 240px; } .dialog-quantity { margin-top: 10px; } }
+@media (max-width: 700px) {
+  .dialog-detail-body { max-height: calc(100dvh - 135px); padding-right: 0; }
+  .dialog-detail-hero { grid-template-columns: 1fr; gap: 16px; }
+  .dialog-main-image { height: 230px; }
+  .dialog-quantity { margin-top: 10px; }
+  .dialog-purchase h2 { font-size: 22px; }
+  .dialog-sku-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dialog-sku-options button { min-width: 0; }
+}

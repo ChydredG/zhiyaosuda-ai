@@ -461,6 +461,7 @@ POST /api/internal/ai/tools/candidates/check
   "state": "COMPLETED",
   "riskLevel": "SELF_CARE",
   "assessmentSummary": "用户描述轻度鼻塞和流涕，持续约一天",
+  "conversationTitle": "鼻塞流涕用药咨询",
   "missingQuestions": [],
   "redFlags": [],
   "selfCareAdvice": ["注意休息并适量补充水分"],

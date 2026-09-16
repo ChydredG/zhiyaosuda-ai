@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useRoute, useRouter } from 'vue-router'
 import { catalogApi } from '@/api/catalog'
 import AiDrugRecommendationCard from '@/components/ai/AiDrugRecommendationCard.vue'
 import DrugDetailDialog from '@/components/drug/DrugDetailDialog.vue'
@@ -13,6 +14,8 @@ export default {
   setup() {
     const session = useSessionStore()
     const aiChat = useAiChatStore()
+    const route = useRoute()
+    const router = useRouter()
     const loading = ref(false)
     const categories = ref([])
     const products = ref([])
@@ -69,7 +72,13 @@ export default {
       return result
     })
 
-    onMounted(loadCatalog)
+    onMounted(async () => {
+      await loadCatalog()
+      if (route.query.ai === 'open') {
+        await openAiChat()
+        await router.replace({ path: '/', query: { ...route.query, ai: undefined } })
+      }
+    })
     onBeforeUnmount(() => window.clearTimeout(searchTimer))
 
     watch(keyword, () => {
@@ -217,18 +226,18 @@ export default {
     }
 
     async function createConversation() {
-      if (aiChat.sending || aiChat.loadingHistory) return
+      if (aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
       try {
-        await aiChat.createNewConversation(session.user.id)
+        await aiChat.startNewConversation(session.user.id)
       } catch (error) {
-        ElMessage.error(error.message || '新建会话失败')
+        ElMessage.error(error.message || '新对话初始化失败')
       }
       scrollChatToBottom()
     }
 
     async function sendMessage() {
       const content = chatInput.value.trim()
-      if (!content || aiChat.sending || aiChat.loadingHistory) return
+      if (!content || aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
       chatInput.value = ''
       try {
         await aiChat.send(session.user.id, content)

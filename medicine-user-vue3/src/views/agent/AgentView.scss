@@ -1,1 +1,15 @@
-// AI 用药助手页面样式预留。
+@media (max-width: 900px) {
+  .agent-layout { grid-template-columns: 160px minmax(0, 1fr); }
+  .recommendation-panel { display: none; }
+}
+
+@media (max-width: 720px) {
+  .agent-layout { display: block; width: 100%; min-height: calc(100dvh - 114px); padding: 0; }
+  .conversation-panel { display: none; }
+  .chat-panel { min-height: calc(100dvh - 114px); border: 0; border-radius: 0; }
+  .chat-title { padding: 16px 14px; }
+  .chat-title h1 { font-size: 20px; }
+  .chat-title p { font-size: 12px; line-height: 1.5; }
+  .message-area { padding: 14px 12px; }
+  .composer { padding: 10px 12px; }
+}
