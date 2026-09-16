@@ -19,6 +19,10 @@ export const useRiderSessionStore = defineStore('rider-session', {
       localStorage.setItem(TOKEN_KEY, data.token)
       localStorage.setItem(RIDER_KEY, JSON.stringify(data.rider))
     },
+    updateRider(rider) {
+      this.rider = rider
+      localStorage.setItem(RIDER_KEY, JSON.stringify(rider))
+    },
     clear() {
       this.token = ''
       this.rider = null

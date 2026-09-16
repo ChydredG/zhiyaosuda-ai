@@ -45,7 +45,7 @@ export default {
       return { COMPLETED: 'success', REFUNDED: 'info', CANCELLED: 'info', DELIVERING: 'warning' }[value] || 'primary'
     }
     function deliveryLabel(value) {
-      return { WAITING_PICKUP: '待骑手取货', DELIVERING: '骑手配送中', COMPLETED: '已送达', EXCEPTION: '配送异常' }[value] || value
+      return { WAITING_ACCEPT: '等待骑手接单', WAITING_PICKUP: '待骑手取货', DELIVERING: '骑手配送中', COMPLETED: '已送达', EXCEPTION: '配送异常' }[value] || value
     }
     function payLabel(value) { return value === 'REFUNDED' ? '已退款' : '已付款' }
     function formatTime(value) { return value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '--' }

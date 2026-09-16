@@ -22,13 +22,14 @@ export default {
     async function refund(row) { try { const { value } = await ElMessageBox.prompt('请输入退款原因', `退款订单 ${row.orderNo}`, { inputPattern: /\S+/, inputErrorMessage: '退款原因不能为空', confirmButtonText: '确认退款', cancelButtonText: '取消', type: 'warning' }); await orderApi.refund(row.id, value); ElMessage.success('模拟退款已完成'); await load() } catch (e) { if (e !== 'cancel' && e !== 'close') ElMessage.error(e.message || '退款失败') } }
     const statusLabel = value => ({ PENDING_PROCESSING: '待处理', PREPARING: '备货中', DELIVERING: '配送中', COMPLETED: '已完成', REFUNDED: '已退款' }[value] || value)
     const statusType = value => ({ COMPLETED: 'success', REFUNDED: 'info', DELIVERING: 'warning' }[value] || 'primary')
-    const deliveryLabel = value => ({ WAITING_PICKUP: '待取货', DELIVERING: '配送中', COMPLETED: '已送达', EXCEPTION: '异常' }[value] || '未指派')
+    const deliveryLabel = value => ({ WAITING_ACCEPT: '待骑手接单', WAITING_PICKUP: '待取货', DELIVERING: '配送中', COMPLETED: '已送达', EXCEPTION: '异常待处理' }[value] || '未指派')
     const workLabel = value => ({ AVAILABLE: '可接单', BUSY: '配送中', OFFLINE: '离线' }[value] || value)
+    const eventLabel = value => ({ ASSIGNED: '已指派骑手', REASSIGNED: '已改派骑手', ACCEPTED: '骑手已接单', REJECTED: '骑手拒单', PICKED_UP: '骑手已取货', COMPLETED: '已送达', EXCEPTION_REPORTED: '配送异常' }[value] || value)
     const canAssign = row => !['COMPLETED', 'REFUNDED', 'CANCELLED'].includes(row.status) && (!row.riderId || row.deliveryStatus === 'EXCEPTION')
     const canRefund = row => row.payStatus === 'PAID' && !row.riderId && !row.deliveryStatus
     const money = value => Number(value || 0).toFixed(2)
     const formatTime = value => value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '--'
     onMounted(load)
-    return { assign, assignVisible, canAssign, canRefund, deliveryLabel, detailVisible, formatTime, load, loading, money, openAssign, page, query, refund, reset, riderId, riders, saving, search, selected, showDetail, statuses, statusLabel, statusType, workLabel }
+    return { assign, assignVisible, canAssign, canRefund, deliveryLabel, detailVisible, eventLabel, formatTime, load, loading, money, openAssign, page, query, refund, reset, riderId, riders, saving, search, selected, showDetail, statuses, statusLabel, statusType, workLabel }
   }
 }

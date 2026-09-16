@@ -2,7 +2,7 @@ export const demoOrders = [
   {
     id: 10001,
     orderNo: 'ZY202609150001',
-    status: 'WAITING_PICKUP',
+    status: 'WAITING_ACCEPT',
     storeName: '智药速达南山店',
     storeAddress: '深圳市南山区科技园科苑路 15 号',
     consignee: '陈女士',
