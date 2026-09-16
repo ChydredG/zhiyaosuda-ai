@@ -19,7 +19,7 @@ public class RiderOrderVO {
     private Long id;
     /** 订单编号。 */
     private String orderNo;
-    /** 配送状态：WAITING_PICKUP、DELIVERING、COMPLETED、EXCEPTION。 */
+    /** 配送状态：WAITING_ACCEPT、WAITING_PICKUP、DELIVERING、COMPLETED、EXCEPTION。 */
     private String status;
     /** 取货门店名称。 */
     private String storeName;
@@ -43,6 +43,8 @@ public class RiderOrderVO {
     private String exceptionReason;
     /** 骑手被指派时间。 */
     private LocalDateTime assignedTime;
+    /** 配送状态变化轨迹。 */
+    private List<DeliveryEventVO> events;
     /** 药品明细。 */
     private List<RiderOrderItemVO> items;
 }

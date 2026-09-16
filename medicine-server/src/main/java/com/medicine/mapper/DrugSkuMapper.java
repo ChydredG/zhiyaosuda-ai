@@ -9,13 +9,15 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface DrugSkuMapper extends BaseMapper<DrugSku> {
     /** 在库存充足时原子扣减库存，返回 1 表示扣减成功。 */
-    @Update("UPDATE drug_sku SET stock_quantity = stock_quantity - #{quantity}, sales_count = sales_count + #{quantity} "
+    @Update("UPDATE drug_sku SET stock_quantity = stock_quantity - #{quantity}, "
+            + "sales_count = COALESCE(sales_count, 0) + #{quantity}, version = version + 1 "
             + "WHERE id = #{skuId} AND status = 1 AND deleted = 0 "
             + "AND stock_quantity - locked_quantity >= #{quantity}")
     int deductStock(@Param("skuId") Long skuId, @Param("quantity") Integer quantity);
 
     /** 退款时归还库存并回退销量，销量最低保持为 0。 */
     @Update("UPDATE drug_sku SET stock_quantity = stock_quantity + #{quantity}, "
-            + "sales_count = GREATEST(sales_count - #{quantity}, 0) WHERE id = #{skuId}")
+            + "sales_count = GREATEST(COALESCE(sales_count, 0) - #{quantity}, 0), version = version + 1 "
+            + "WHERE id = #{skuId} AND deleted = 0")
     int restoreStock(@Param("skuId") Long skuId, @Param("quantity") Integer quantity);
 }

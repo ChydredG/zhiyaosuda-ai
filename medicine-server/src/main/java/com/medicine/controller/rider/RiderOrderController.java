@@ -3,6 +3,7 @@ package com.medicine.controller.rider;
 import com.medicine.common.result.Result;
 import com.medicine.interceptor.RiderAuthInterceptor;
 import com.medicine.pojo.dto.RiderExceptionDTO;
+import com.medicine.pojo.dto.RiderRejectDTO;
 import com.medicine.pojo.vo.RiderOrderVO;
 import com.medicine.service.RiderDeliveryService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,24 @@ public class RiderOrderController {
             @RequestAttribute(RiderAuthInterceptor.RIDER_ID_ATTRIBUTE) Long riderId,
             @PathVariable Long id) {
         return Result.success(deliveryService.detail(riderId, id));
+    }
+
+    /** 接受管理员新指派的配送任务。 */
+    @PostMapping("/{id}/accept")
+    public Result<RiderOrderVO> accept(
+            @RequestAttribute(RiderAuthInterceptor.RIDER_ID_ATTRIBUTE) Long riderId,
+            @PathVariable Long id) {
+        return Result.success(deliveryService.accept(riderId, id));
+    }
+
+    /** 拒绝尚未接受的配送任务并说明原因。 */
+    @PostMapping("/{id}/reject")
+    public Result<Void> reject(
+            @RequestAttribute(RiderAuthInterceptor.RIDER_ID_ATTRIBUTE) Long riderId,
+            @PathVariable Long id,
+            @Valid @RequestBody RiderRejectDTO dto) {
+        deliveryService.reject(riderId, id, dto.getReason());
+        return Result.success();
     }
 
     /** 确认取货并开始配送。 */

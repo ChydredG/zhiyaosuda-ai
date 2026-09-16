@@ -49,7 +49,7 @@ public class Orders implements IdentifiableEntity {
     private String deliveryProvider;
     /** 当前被指派的骑手 ID。 */
     private Long riderId;
-    /** 独立配送状态：WAITING_PICKUP、DELIVERING、COMPLETED、EXCEPTION。 */
+    /** 独立配送状态：WAITING_ACCEPT、WAITING_PICKUP、DELIVERING、COMPLETED、EXCEPTION。 */
     private String deliveryStatus;
     /** 骑手被指派的时间。 */
     private LocalDateTime riderAssignedTime;

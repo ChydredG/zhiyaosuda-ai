@@ -6,10 +6,13 @@ import com.medicine.mapper.DrugSkuMapper;
 import com.medicine.mapper.DrugSpuMapper;
 import com.medicine.mapper.OrderItemMapper;
 import com.medicine.mapper.OrdersMapper;
+import com.medicine.mapper.InventoryChangeMapper;
+import com.medicine.mapper.DeliveryEventMapper;
 import com.medicine.mapper.ShoppingCartMapper;
 import com.medicine.mapper.UserAddressMapper;
 import com.medicine.pojo.entity.OrderItem;
 import com.medicine.pojo.entity.Orders;
+import com.medicine.pojo.entity.InventoryChange;
 import com.medicine.pojo.vo.UserOrderVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,11 +39,16 @@ class OrdersServiceImplTest {
     @Mock private UserAddressMapper addressMapper;
     @Mock private DrugSkuMapper skuMapper;
     @Mock private DrugSpuMapper spuMapper;
+    @Mock private InventoryChangeMapper inventoryChangeMapper;
+    @Mock private DeliveryEventMapper deliveryEventMapper;
     private OrdersServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new OrdersServiceImpl(ordersMapper, orderItemMapper, cartMapper, addressMapper, skuMapper, spuMapper);
+        service = new OrdersServiceImpl(ordersMapper, orderItemMapper, cartMapper, addressMapper, skuMapper, spuMapper,
+                inventoryChangeMapper, deliveryEventMapper);
+        org.mockito.Mockito.lenient().when(deliveryEventMapper.selectList(any(Wrapper.class)))
+                .thenReturn(Collections.emptyList());
     }
 
     @Test
@@ -48,9 +56,10 @@ class OrdersServiceImplTest {
         Orders order = Orders.builder().id(8L).status("PENDING_PROCESSING").payStatus("PAID")
                 .totalAmount(new BigDecimal("25.00")).version(0).build();
         OrderItem item = OrderItem.builder().id(1L).orderId(8L).skuId(3L).quantity(2).build();
-        when(ordersMapper.selectById(8L)).thenReturn(order);
+        when(ordersMapper.selectByIdForUpdate(8L)).thenReturn(order);
         when(orderItemMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(item));
         when(ordersMapper.updateById(order)).thenReturn(1);
+        when(skuMapper.restoreStock(3L, 2)).thenReturn(1);
 
         UserOrderVO result = service.refund(8L, "用户不再需要");
 
@@ -59,13 +68,14 @@ class OrdersServiceImplTest {
         assertEquals(new BigDecimal("25.00"), result.getRefundAmount());
         assertNotNull(result.getRefundTime());
         verify(skuMapper).restoreStock(3L, 2);
+        verify(inventoryChangeMapper).insert(any(InventoryChange.class));
     }
 
     @Test
     void shouldRejectRefundAfterRiderWasAssigned() {
         Orders order = Orders.builder().id(8L).status("PENDING_PROCESSING").payStatus("PAID")
                 .riderId(2L).deliveryStatus("WAITING_PICKUP").build();
-        when(ordersMapper.selectById(8L)).thenReturn(order);
+        when(ordersMapper.selectByIdForUpdate(8L)).thenReturn(order);
 
         BusinessException exception = assertThrows(BusinessException.class, () -> service.refund(8L, "测试"));
 

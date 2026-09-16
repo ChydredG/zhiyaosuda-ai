@@ -31,7 +31,7 @@ GET http://localhost:8080/api/common/health
 
 ## 数据库与基础 CRUD
 
-当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V007 顺序迁移后包含 14 张核心表。
+当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V008 顺序迁移后包含 16 张核心表。
 完整结构参见 [数据库设计](docs/04-数据库设计.md)，迁移脚本位于：
 
 ```text

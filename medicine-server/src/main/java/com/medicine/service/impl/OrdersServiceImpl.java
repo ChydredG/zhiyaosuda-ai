@@ -10,6 +10,8 @@ import com.medicine.mapper.DrugSkuMapper;
 import com.medicine.mapper.DrugSpuMapper;
 import com.medicine.mapper.OrderItemMapper;
 import com.medicine.mapper.OrdersMapper;
+import com.medicine.mapper.InventoryChangeMapper;
+import com.medicine.mapper.DeliveryEventMapper;
 import com.medicine.mapper.ShoppingCartMapper;
 import com.medicine.mapper.UserAddressMapper;
 import com.medicine.pojo.dto.OrderSubmitDTO;
@@ -17,12 +19,15 @@ import com.medicine.pojo.entity.DrugSku;
 import com.medicine.pojo.entity.DrugSpu;
 import com.medicine.pojo.entity.OrderItem;
 import com.medicine.pojo.entity.Orders;
+import com.medicine.pojo.entity.InventoryChange;
+import com.medicine.pojo.entity.DeliveryEvent;
 import com.medicine.pojo.entity.ShoppingCart;
 import com.medicine.pojo.entity.UserAddress;
 import com.medicine.pojo.vo.OrderPreviewVO;
 import com.medicine.pojo.vo.PageVO;
 import com.medicine.pojo.vo.UserOrderItemVO;
 import com.medicine.pojo.vo.UserOrderVO;
+import com.medicine.pojo.vo.DeliveryEventVO;
 import com.medicine.service.OrdersService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,16 +55,22 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
     private final UserAddressMapper addressMapper;
     private final DrugSkuMapper skuMapper;
     private final DrugSpuMapper spuMapper;
+    private final InventoryChangeMapper inventoryChangeMapper;
+    private final DeliveryEventMapper deliveryEventMapper;
 
     public OrdersServiceImpl(OrdersMapper ordersMapper, OrderItemMapper orderItemMapper,
                              ShoppingCartMapper cartMapper, UserAddressMapper addressMapper,
-                             DrugSkuMapper skuMapper, DrugSpuMapper spuMapper) {
+                             DrugSkuMapper skuMapper, DrugSpuMapper spuMapper,
+                             InventoryChangeMapper inventoryChangeMapper,
+                             DeliveryEventMapper deliveryEventMapper) {
         this.ordersMapper = ordersMapper;
         this.orderItemMapper = orderItemMapper;
         this.cartMapper = cartMapper;
         this.addressMapper = addressMapper;
         this.skuMapper = skuMapper;
         this.spuMapper = spuMapper;
+        this.inventoryChangeMapper = inventoryChangeMapper;
+        this.deliveryEventMapper = deliveryEventMapper;
     }
 
     /** 读取选中购物车项并使用数据库中的最新价格、上下架状态和库存计算预览。 */
@@ -87,11 +98,6 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
             throw new BusinessException("ORDER_CART_EMPTY", "请先选择要结算的商品");
         }
         Checkout checkout = buildCheckout(userId);
-        for (CheckoutLine line : checkout.lines) {
-            if (skuMapper.deductStock(line.sku.getId(), line.cart.getQuantity()) != 1) {
-                throw new BusinessException("ORDER_STOCK_NOT_ENOUGH", line.name + " 库存不足，请刷新购物车");
-            }
-        }
         LocalDateTime now = LocalDateTime.now();
         Orders order = Orders.builder().orderNo(generateOrderNo()).userId(userId)
                 .status("PENDING_PROCESSING").orderSource("CART")
@@ -103,11 +109,16 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
                 .idempotencyKey(dto.getIdempotencyKey()).orderTime(now).version(0).build();
         ordersMapper.insert(order);
         for (CheckoutLine line : checkout.lines) {
-            orderItemMapper.insert(OrderItem.builder().orderId(order.getId()).spuId(line.spu.getId())
+            if (skuMapper.deductStock(line.sku.getId(), line.cart.getQuantity()) != 1) {
+                throw new BusinessException("ORDER_STOCK_NOT_ENOUGH", line.name + " 库存不足，请刷新购物车");
+            }
+            OrderItem orderItem = OrderItem.builder().orderId(order.getId()).spuId(line.spu.getId())
                     .skuId(line.sku.getId()).drugName(line.name).skuSpecification(line.sku.getSpecification())
                     .approvalNumber(line.spu.getApprovalNumber()).manufacturer(line.spu.getManufacturer())
                     .otcType(line.spu.getOtcType()).unitPrice(line.sku.getSalePrice())
-                    .quantity(line.cart.getQuantity()).subtotalAmount(line.subtotal).createTime(now).build());
+                    .quantity(line.cart.getQuantity()).subtotalAmount(line.subtotal).createTime(now).build();
+            orderItemMapper.insert(orderItem);
+            recordInventoryChange(orderItem, "SALE_OUT", -line.cart.getQuantity());
         }
         cartMapper.delete(new LambdaQueryWrapper<ShoppingCart>()
                 .eq(ShoppingCart::getUserId, userId).eq(ShoppingCart::getSelected, 1));
@@ -160,14 +171,19 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserOrderVO refund(Long orderId, String reason) {
-        Orders order = ordersMapper.selectById(orderId);
+        Orders order = ordersMapper.selectByIdForUpdate(orderId);
         if (order == null) throw new BusinessException("ORDER_NOT_FOUND", "订单不存在");
         if ("REFUNDED".equals(order.getPayStatus())) return toVo(order);
         if (!"PAID".equals(order.getPayStatus())) throw new BusinessException("ORDER_NOT_PAID", "当前订单不是已支付状态");
         if (order.getRiderId() != null || StringUtils.hasText(order.getDeliveryStatus())) {
             throw new BusinessException("ORDER_ALREADY_DELIVERING", "订单已进入配送流程，不能直接退款");
         }
-        for (OrderItem item : listItems(order.getId())) skuMapper.restoreStock(item.getSkuId(), item.getQuantity());
+        for (OrderItem item : listItems(order.getId())) {
+            if (skuMapper.restoreStock(item.getSkuId(), item.getQuantity()) != 1) {
+                throw new BusinessException("INVENTORY_RESTORE_FAILED", "退款库存恢复失败，请人工核对");
+            }
+            recordInventoryChange(item, "REFUND_IN", item.getQuantity());
+        }
         order.setStatus("REFUNDED");
         order.setPayStatus("REFUNDED");
         order.setRefundAmount(order.getTotalAmount());
@@ -213,6 +229,10 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
                 .id(item.getId()).spuId(item.getSpuId()).skuId(item.getSkuId()).drugName(item.getDrugName())
                 .specification(item.getSkuSpecification()).unitPrice(item.getUnitPrice()).quantity(item.getQuantity())
                 .subtotalAmount(item.getSubtotalAmount()).build()).collect(Collectors.toList());
+        List<DeliveryEventVO> deliveryEvents = deliveryEventMapper.selectList(new QueryWrapper<DeliveryEvent>()
+                        .eq("order_id", order.getId()).orderByAsc("create_time", "id")).stream()
+                .map(event -> DeliveryEventVO.builder().eventType(event.getEventType()).reason(event.getReason())
+                        .createTime(event.getCreateTime()).build()).collect(Collectors.toList());
         return UserOrderVO.builder().id(order.getId()).orderNo(order.getOrderNo()).userId(order.getUserId())
                 .status(order.getStatus()).payStatus(order.getPayStatus()).payMethod(order.getPayMethod())
                 .paymentNo(order.getPaymentNo()).consignee(order.getConsignee()).phone(order.getPhone())
@@ -220,7 +240,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
                 .totalAmount(order.getTotalAmount()).refundAmount(order.getRefundAmount()).refundReason(order.getRefundReason())
                 .remark(order.getUserRemark()).riderId(order.getRiderId()).deliveryStatus(order.getDeliveryStatus())
                 .orderTime(order.getOrderTime()).paymentTime(order.getPaymentTime()).refundTime(order.getRefundTime())
-                .completeTime(order.getCompleteTime()).items(items).build();
+                .completeTime(order.getCompleteTime()).items(items).deliveryEvents(deliveryEvents).build();
     }
 
     /** 查询指定订单的所有商品快照。 */
@@ -228,6 +248,15 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                 .eq(OrderItem::getOrderId, orderId).orderByAsc(OrderItem::getId));
         return items == null ? Collections.emptyList() : items;
+    }
+
+    /** 在订单事务内记录带唯一业务键的库存流水，便于审计并防止重复记账。 */
+    private void recordInventoryChange(OrderItem item, String changeType, Integer changeQuantity) {
+        String businessKey = changeType + ":ORDER:" + item.getOrderId() + ":ITEM:" + item.getId();
+        inventoryChangeMapper.insert(InventoryChange.builder()
+                .skuId(item.getSkuId()).orderId(item.getOrderId()).orderItemId(item.getId())
+                .changeType(changeType).changeQuantity(changeQuantity).businessKey(businessKey)
+                .createTime(LocalDateTime.now()).build());
     }
 
     /** 生成带时间前缀且足够避免碰撞的业务订单号。 */

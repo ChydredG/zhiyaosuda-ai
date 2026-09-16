@@ -61,4 +61,6 @@ public class UserOrderVO {
     private LocalDateTime completeTime;
     /** 商品明细。 */
     private List<UserOrderItemVO> items;
+    /** 配送状态变化轨迹。 */
+    private List<DeliveryEventVO> deliveryEvents;
 }
