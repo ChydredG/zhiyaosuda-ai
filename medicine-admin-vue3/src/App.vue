@@ -6,6 +6,8 @@
       <el-menu router :default-active="$route.path" class="menu">
         <el-menu-item index="/">工作台</el-menu-item>
         <el-menu-item index="/drugs">药品管理</el-menu-item>
+        <el-menu-item index="/orders">订单管理</el-menu-item>
+        <el-menu-item index="/riders">骑手管理</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

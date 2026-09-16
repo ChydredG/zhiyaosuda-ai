@@ -1,0 +1,8 @@
+.manage-page { min-width: 0; }
+.filter-card { margin-bottom: 16px; }
+.filter-card :deep(.el-form-item) { margin-bottom: 0; }
+.filter-card :deep(.el-input) { width: 280px; }
+.filter-card :deep(.el-select) { width: 150px; }
+.el-pagination { justify-content: flex-end; margin-top: 18px; }
+small { color: #84918c; line-height: 1.6; }
+.detail-line { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #edf1ef; color: #65736e; font-size: 13px; }
