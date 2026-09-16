@@ -23,9 +23,14 @@ const routes = [
     component: () => import('@/views/AddressView.vue')
   },
   {
+    path: '/orders',
+    name: 'orders',
+    component: () => import('@/views/OrderListView.vue')
+  },
+  {
     path: '/agent',
     name: 'agent',
-    component: () => import('@/views/AgentView.vue')
+    redirect: { path: '/', query: { ai: 'open' } }
   }
 ]
 

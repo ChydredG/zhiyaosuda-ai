@@ -22,6 +22,8 @@ export default {
       return phone.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone
     })
     const isCartRoute = computed(() => router.currentRoute.value.name === 'cart')
+    const isProfileRoute = computed(() => ['addresses', 'orders'].includes(router.currentRoute.value.name))
+    const isOrderRoute = computed(() => router.currentRoute.value.name === 'orders')
 
     onMounted(async () => {
       await session.restore()
@@ -92,6 +94,10 @@ export default {
     }
 
     async function handleUserCommand(command) {
+      if (command === 'orders') {
+        router.push('/orders')
+        return
+      }
       if (command === 'addresses') {
         router.push('/addresses')
         return
@@ -130,6 +136,8 @@ export default {
       login,
       loginForm,
       isCartRoute,
+      isProfileRoute,
+      isOrderRoute,
       maskedPhone,
       openProtectedModule,
       sendCode,

@@ -60,6 +60,33 @@
         <p>非处方药也应按说明合理使用，下单前请确认规格和数量。</p>
       </aside>
     </div>
+
+    <el-dialog v-model="checkoutVisible" title="确认订单" width="620px" class="checkout-dialog" destroy-on-close>
+      <div v-loading="checkoutLoading" class="checkout-content">
+        <section class="checkout-section">
+          <header><strong>收货地址</strong><el-button link type="primary" @click="$router.push('/addresses')">管理地址</el-button></header>
+          <el-radio-group v-if="addresses.length" v-model="checkoutForm.addressId" class="checkout-addresses">
+            <el-radio v-for="address in addresses" :key="address.id" :value="address.id" border>
+              <strong>{{ address.consignee }} {{ maskPhone(address.phone) }}</strong>
+              <span>{{ fullAddress(address) }}</span>
+            </el-radio>
+          </el-radio-group>
+          <el-empty v-else description="请先添加收货地址" :image-size="70">
+            <el-button type="primary" plain @click="$router.push('/addresses')">添加地址</el-button>
+          </el-empty>
+        </section>
+        <section v-if="preview" class="checkout-section">
+          <header><strong>商品清单</strong><span>共 {{ preview.itemCount }} 件</span></header>
+          <div v-for="item in preview.items" :key="item.skuId" class="checkout-line">
+            <span>{{ item.drugName }} · {{ item.specification }} × {{ item.quantity }}</span><strong>￥{{ money(item.subtotalAmount) }}</strong>
+          </div>
+          <el-input v-model="checkoutForm.remark" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="订单备注（选填）" />
+          <div class="checkout-total"><span>商品 ￥{{ money(preview.itemAmount) }} + 配送费 ￥{{ money(preview.deliveryFee) }}</span><strong>实付 ￥{{ money(preview.totalAmount) }}</strong></div>
+          <p class="mock-payment-note">演示环境：确认订单后将自动完成模拟付款。</p>
+        </section>
+      </div>
+      <template #footer><el-button @click="checkoutVisible = false">取消</el-button><el-button type="primary" :loading="submitting" :disabled="!checkoutForm.addressId || !preview" @click="submitOrder">确认订单并付款</el-button></template>
+    </el-dialog>
   </section>
 </template>
 

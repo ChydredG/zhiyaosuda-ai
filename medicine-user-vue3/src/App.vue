@@ -16,7 +16,7 @@
           >
             购物车{{ cart.kindCount ? ` (${cart.kindCount})` : '' }}
           </button>
-          <button type="button" @click="openProtectedModule('我的订单')">我的订单</button>
+          <button type="button" :class="{ active: isOrderRoute }" @click="openProtectedModule('我的订单', '/orders')">我的订单</button>
         </nav>
         <el-button
           v-if="!session.isLoggedIn"
@@ -35,6 +35,7 @@
           </button>
           <template #dropdown>
             <el-dropdown-menu>
+              <el-dropdown-item command="orders">我的订单</el-dropdown-item>
               <el-dropdown-item command="addresses">收货地址</el-dropdown-item>
               <el-dropdown-item command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
@@ -45,6 +46,26 @@
     <main>
       <router-view />
     </main>
+
+    <nav class="mobile-tabbar" aria-label="用户端主导航">
+      <router-link to="/" exact-active-class="active">
+        <span class="tab-icon" aria-hidden="true">⌂</span>
+        <small>首页</small>
+      </router-link>
+      <router-link to="/agent">
+        <span class="tab-icon ai-icon" aria-hidden="true">AI</span>
+        <small>问药</small>
+      </router-link>
+      <button type="button" :class="{ active: isCartRoute }" @click="openProtectedModule('购物车', '/cart')">
+        <span v-if="cart.kindCount" class="cart-badge">{{ cart.kindCount > 99 ? '99+' : cart.kindCount }}</span>
+        <span class="tab-icon" aria-hidden="true">▣</span>
+        <small>购物车</small>
+      </button>
+      <button type="button" :class="{ active: isProfileRoute }" @click="openProtectedModule('我的订单', '/orders')">
+        <span class="tab-icon" aria-hidden="true">○</span>
+        <small>订单</small>
+      </button>
+    </nav>
 
     <el-dialog
       v-model="session.loginDialogVisible"

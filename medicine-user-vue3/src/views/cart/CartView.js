@@ -1,8 +1,10 @@
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useCartStore } from '@/stores/cart'
 import { useSessionStore } from '@/stores/session'
+import { addressApi } from '@/api/address'
+import { orderApi } from '@/api/order'
 
 export default {
   name: 'CartView',
@@ -13,6 +15,12 @@ export default {
     const loading = ref(false)
     const clearing = ref(false)
     const busyId = ref(null)
+    const checkoutVisible = ref(false)
+    const checkoutLoading = ref(false)
+    const submitting = ref(false)
+    const addresses = ref([])
+    const preview = ref(null)
+    const checkoutForm = reactive({ addressId: null, remark: '', idempotencyKey: '' })
 
     onMounted(loadCart)
 
@@ -78,14 +86,58 @@ export default {
       if (item.spuId) router.push(`/drugs/${item.spuId}`)
     }
 
-    function checkout() {
-      ElMessage.info('订单确认将在下一阶段接入')
+    async function checkout() {
+      checkoutVisible.value = true
+      checkoutLoading.value = true
+      preview.value = null
+      checkoutForm.idempotencyKey = createRequestId()
+      try {
+        const [addressData, previewData] = await Promise.all([addressApi.list(), orderApi.preview()])
+        addresses.value = addressData
+        preview.value = previewData
+        checkoutForm.addressId = addressData.find(item => item.isDefault === 1)?.id || addressData[0]?.id || null
+      } catch (error) {
+        ElMessage.error(error.message || '结算信息加载失败')
+        checkoutVisible.value = false
+      } finally {
+        checkoutLoading.value = false
+      }
+    }
+
+    async function submitOrder() {
+      if (!checkoutForm.addressId || !preview.value) return
+      submitting.value = true
+      try {
+        const order = await orderApi.submit({ ...checkoutForm })
+        checkoutVisible.value = false
+        await cart.load()
+        ElMessage.success(`订单 ${order.orderNo} 已创建并完成付款`)
+        router.push('/orders')
+      } catch (error) {
+        ElMessage.error(error.message || '订单提交失败')
+      } finally {
+        submitting.value = false
+      }
+    }
+
+    function createRequestId() {
+      return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    }
+
+    function maskPhone(phone) {
+      return phone?.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone
+    }
+
+    function fullAddress(address) {
+      return `${address.provinceName}${address.cityName}${address.districtName}${address.detail}`
     }
 
     function money(value) {
       return Number(value || 0).toFixed(2)
     }
 
-    return { busyId, cart, checkout, clearInvalid, clearing, loading, money, openDrug, removeItem, updateQuantity, updateSelected }
+    return { addresses, busyId, cart, checkout, checkoutForm, checkoutLoading, checkoutVisible,
+      clearInvalid, clearing, fullAddress, loading, maskPhone, money, openDrug, preview, removeItem,
+      submitOrder, submitting, updateQuantity, updateSelected }
   }
 }
