@@ -1,7 +1,7 @@
 package com.medicine.controller.admin;
 
 import com.medicine.service.OrdersService;
-import com.medicine.pojo.entity.Orders;
+import com.medicine.pojo.vo.UserOrderVO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -25,7 +25,7 @@ class OrdersControllerReadOnlyTest {
 
     @Test
     void shouldKeepReadEndpointAvailable() throws Exception {
-        when(ordersService.getById(1L)).thenReturn(Orders.builder().id(1L).orderNo("ORDER-001").build());
+        when(ordersService.adminDetail(1L)).thenReturn(UserOrderVO.builder().id(1L).orderNo("ORDER-001").build());
 
         mockMvc.perform(get("/api/admin/orders/1"))
                 .andExpect(status().isOk())

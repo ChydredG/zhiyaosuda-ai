@@ -1,0 +1,20 @@
+package com.medicine.service.impl;
+
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.medicine.mapper.RiderMapper;
+import com.medicine.pojo.entity.Rider;
+import com.medicine.service.RiderService;
+import org.springframework.stereotype.Service;
+
+/** 骑手账号基础业务实现。 */
+@Service
+public class RiderServiceImpl extends ServiceImpl<RiderMapper, Rider> implements RiderService {
+
+    /**
+     * 根据手机号查找骑手，用于登录校验和避免手机号重复登记。
+     */
+    @Override
+    public Rider findByPhone(String phone) {
+        return lambdaQuery().eq(Rider::getPhone, phone).one();
+    }
+}

@@ -23,6 +23,20 @@ public class OrdersDTO {
     private BigDecimal itemAmount;
     private BigDecimal deliveryFee;
     private BigDecimal totalAmount;
+    /** 支付状态。 */
+    private String payStatus;
+    /** 支付方式。 */
+    private String payMethod;
+    /** 支付流水号。 */
+    private String paymentNo;
+    /** 支付时间。 */
+    private LocalDateTime paymentTime;
+    /** 退款金额。 */
+    private BigDecimal refundAmount;
+    /** 退款原因。 */
+    private String refundReason;
+    /** 退款时间。 */
+    private LocalDateTime refundTime;
     private String deliveryNo;
     private String deliveryProvider;
     private String userRemark;

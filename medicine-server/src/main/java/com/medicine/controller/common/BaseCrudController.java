@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.validation.Valid;
 
 /**
  * 统一提供基础新增、按 ID 查询、分页、修改和删除接口。
@@ -38,7 +39,7 @@ public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
     }
 
     @PostMapping
-    public Result<V> create(@RequestBody D dto) {
+    public Result<V> create(@Valid @RequestBody D dto) {
         E entity = toEntity(dto);
         entity.setId(null);
         if (!service.save(entity)) {
@@ -76,7 +77,7 @@ public abstract class BaseCrudController<E extends IdentifiableEntity, D, V> {
     }
 
     @PutMapping("/{id}")
-    public Result<V> update(@PathVariable Long id, @RequestBody D dto) {
+    public Result<V> update(@PathVariable Long id, @Valid @RequestBody D dto) {
         if (service.getById(id) == null) {
             throw new BusinessException("RESOURCE_NOT_FOUND", "数据不存在");
         }

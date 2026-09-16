@@ -32,6 +32,7 @@ medicine:
   auth:
     user-token-ttl-seconds: 604800
     admin-token-ttl-seconds: 28800
+    rider-token-ttl-seconds: 604800
   sms:
     mock-enabled: true
   ai:
@@ -41,3 +42,6 @@ medicine:
     read-timeout-ms: 60000
   context:
     limit: 20
+  store:
+    name: 智药速达门店
+    address: 请在配置中填写实际取货地址
