@@ -100,4 +100,55 @@
 .chat-panel-enter-from, .chat-panel-leave-to { opacity: 0; }
 .chat-panel-enter-from .ai-chat-card, .chat-panel-leave-to .ai-chat-card { opacity: 0; transform: translate(28px, 28px) scale(.88); }
 @media (max-width: 960px) { .catalog-layout { grid-template-columns: 200px minmax(0, 1fr); } .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .catalog-heading { align-items: stretch; flex-direction: column; gap: 20px; } .drug-search { width: 100%; } }
-@media (max-width: 720px) { .catalog-layout { grid-template-columns: 1fr; } .category-sidebar { position: static; } .product-grid { grid-template-columns: 1fr; } .ai-chat-card { right: 12px; bottom: 12px; width: calc(100% - 24px); height: min(728px, calc(100vh - 24px)); } .chat-workspace { grid-template-columns: 132px minmax(0, 1fr); } .chat-sidebar { padding: 10px 6px; } .chat-conversation-item { padding: 8px 7px; } }
+@media (max-width: 720px) {
+  .catalog-page { padding: 14px 0 24px; }
+  .catalog-heading { gap: 15px; margin-bottom: 12px; padding: 18px 16px; border-radius: 14px; }
+  .catalog-heading h1 { margin: 4px 0 6px; font-size: 23px; }
+  .catalog-heading p { font-size: 12px; line-height: 1.6; }
+  .catalog-layout { grid-template-columns: 1fr; gap: 12px; }
+  .category-sidebar { position: static; overflow: visible; border: 0; background: transparent; }
+  .sidebar-title { padding: 8px 2px 10px; border: 0; }
+  .category-tree-list { display: contents; }
+  .category-sidebar { display: flex; gap: 8px; padding-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+  .category-sidebar::-webkit-scrollbar { display: none; }
+  .sidebar-title { display: none; }
+  .category-option { flex: 0 0 auto; width: auto; min-height: 40px; padding: 8px 13px !important; background: #fff; border: 1px solid #e1eae6; border-radius: 20px; }
+  .category-option.active { border-color: #69b59a; box-shadow: none; }
+  .category-icon, .category-label small, .category-toggle { display: none; }
+  .category-label { display: block; }
+  .category-label strong { font-size: 13px; }
+  .product-area { min-height: 420px; padding: 12px; border-radius: 12px; }
+  .product-toolbar { align-items: center; margin-bottom: 12px; padding-bottom: 12px; }
+  .product-toolbar h2 { font-size: 17px; }
+  .sort-select { width: 118px; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .product-image-wrap { height: 145px; padding: 8px; }
+  .product-info { padding: 11px; }
+  .product-info h3 { font-size: 15px; }
+  .generic-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .indication { height: 34px; margin-top: 6px; font-size: 11px; line-height: 17px; }
+  .specification { margin-top: 8px; }
+  .product-bottom { align-items: center; margin-top: 10px; }
+  .price-block strong { font-size: 19px; }
+  .product-bottom .el-button { width: 34px; min-width: 34px; height: 34px; padding: 0; overflow: hidden; font-size: 0; border-radius: 50%; }
+  .product-bottom .el-button::after { content: '+'; font-size: 20px; line-height: 1; }
+  .ai-floating-button { right: 16px; bottom: calc(70px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-width: 4px; }
+  .ai-floating-button span { top: 9px; }
+  .ai-floating-button small { bottom: 7px; }
+  .ai-chat-card { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .ai-chat-card header { padding-top: max(14px, env(safe-area-inset-top)); }
+  .chat-workspace { position: relative; display: block; }
+  .chat-sidebar { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; width: 132px; padding: 10px 6px; transform: translateX(-100%); }
+  .chat-main { height: 100%; }
+  .chat-messages { padding: 14px 12px; }
+  .chat-message { max-width: 90%; }
+  .chat-composer { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+  .chat-panel-enter-active .ai-chat-card, .chat-panel-leave-active .ai-chat-card { transform-origin: right bottom; }
+}
+
+@media (max-width: 380px) {
+  .product-grid { gap: 8px; }
+  .product-image-wrap { height: 128px; }
+  .product-info { padding: 9px; }
+  .price-block small { display: none; }
+}

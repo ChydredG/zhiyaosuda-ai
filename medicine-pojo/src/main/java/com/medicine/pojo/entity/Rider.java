@@ -2,6 +2,7 @@ package com.medicine.pojo.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,26 +11,36 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/** 平台骑手实体，保存骑手资料和当前接单状态。 */
+/**
+ * 骑手账号实体，对应 rider 表，用于登录、接收配送任务和管理工作状态。
+ */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName("rider")
 public class Rider implements IdentifiableEntity {
-    /** 数据库主键。 */
+
+    /** 骑手主键。 */
     @TableId(type = IdType.AUTO)
     private Long id;
-    /** 系统生成的唯一骑手业务编号。 */
-    private String riderNo;
     /** 骑手姓名。 */
     private String name;
-    /** 骑手手机号，同时作为业务唯一字段。 */
+    /** 登录和联系手机号，同一手机号只能绑定一个骑手。 */
     private String phone;
-    /** AVAILABLE、DELIVERING、OFFLINE 或 DISABLED。 */
-    private String status;
+    /** 头像地址。 */
+    private String avatarUrl;
+    /** 工作状态：AVAILABLE、BUSY、OFFLINE。 */
+    private String workStatus;
+    /** 账号状态：0 禁用，1 启用。 */
+    private Integer status;
+    /** 最后登录时间。 */
+    private LocalDateTime lastLoginTime;
     /** 创建时间。 */
     private LocalDateTime createTime;
-    /** 最近更新时间。 */
+    /** 更新时间。 */
     private LocalDateTime updateTime;
+    /** 逻辑删除标记：0 正常，1 删除。 */
+    @TableLogic
+    private Integer deleted;
 }

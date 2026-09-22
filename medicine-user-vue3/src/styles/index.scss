@@ -28,6 +28,10 @@ a {
   margin: 0 auto;
 }
 
+.mobile-tabbar {
+  display: none;
+}
+
 .site-header {
   position: sticky;
   top: 0;
@@ -174,6 +178,146 @@ a {
   color: #9aa6a1;
   font-size: 11px;
   text-align: center;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  .content-width {
+    width: min(100% - 24px, 640px);
+  }
+
+  .site-header {
+    height: 56px;
+  }
+
+  .header-content {
+    justify-content: space-between;
+  }
+
+  .brand {
+    gap: 8px;
+    margin-right: 0;
+    font-size: 19px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .user-menu-button {
+    max-width: 150px;
+  }
+
+  .user-menu-button > span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
+    display: grid;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding: 4px 8px env(safe-area-inset-bottom);
+    grid-template-columns: repeat(4, 1fr);
+    background: rgb(255 255 255 / 96%);
+    border-top: 1px solid #e1e9e6;
+    box-shadow: 0 -8px 24px rgb(28 74 60 / 7%);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-tabbar a,
+  .mobile-tabbar button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    color: #77857f;
+    font: inherit;
+    background: transparent;
+    border: 0;
+  }
+
+  .mobile-tabbar .active,
+  .mobile-tabbar .router-link-active {
+    color: var(--brand-color);
+    font-weight: 700;
+  }
+
+  .tab-icon {
+    height: 27px;
+    font-size: 23px;
+    line-height: 27px;
+  }
+
+  .ai-icon {
+    font-size: 15px;
+    font-weight: 900;
+  }
+
+  .mobile-tabbar small {
+    font-size: 11px;
+  }
+
+  .cart-badge {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 8px);
+    z-index: 1;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    color: #fff;
+    font-size: 9px;
+    line-height: 17px;
+    background: #e6553d;
+    border-radius: 9px;
+  }
+
+  .login-dialog {
+    width: calc(100% - 24px) !important;
+    max-width: 440px;
+    margin-top: 8vh !important;
+    border-radius: 16px;
+  }
+
+  .drug-detail-dialog {
+    width: 100% !important;
+    height: 100dvh;
+    margin: 0 !important;
+    border-radius: 0;
+  }
+
+  .drug-detail-dialog .el-dialog__body {
+    padding: 12px 14px;
+  }
+
+  .code-input-row {
+    grid-template-columns: minmax(0, 1fr) 112px;
+  }
 }
 
 .page-section {

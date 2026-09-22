@@ -44,4 +44,21 @@
 .instruction-grid h2 { margin: 0 0 10px; color: #315248; font-size: 15px; }
 .instruction-grid p { margin: 0; color: #687972; font-size: 13px; line-height: 1.8; white-space: pre-line; }
 @media (max-width: 900px) { .detail-hero { grid-template-columns: 1fr; } .main-image-wrap { height: 360px; } }
-@media (max-width: 640px) { .detail-hero { padding: 18px; } .instruction-grid { grid-template-columns: 1fr; } .instruction-grid article { border-right: 0; } .sku-section { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .detail-page { padding: 12px 0 24px; }
+  .detail-breadcrumb { margin-bottom: 10px; }
+  .detail-hero { gap: 18px; padding: 14px; border-radius: 14px; }
+  .main-image-wrap { height: 280px; padding: 14px; }
+  .purchase-panel h1 { margin-top: 12px; font-size: 24px; }
+  .price-panel { gap: 10px; margin: 14px 0; padding: 14px; }
+  .sku-section { grid-template-columns: 1fr; gap: 8px; margin: 16px 0; }
+  .sku-section > label { padding-top: 0; }
+  .sku-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sku-options button { min-width: 0; }
+  .basic-info { margin: 16px 0; padding: 12px; }
+  .add-cart-button { width: 100%; min-height: 46px; }
+  .instruction-card { margin-top: 12px; }
+  .instruction-card > header { align-items: flex-start; flex-direction: column; gap: 5px; padding: 16px; }
+  .instruction-grid { grid-template-columns: 1fr; }
+  .instruction-grid article { padding: 17px 16px; border-right: 0; }
+}

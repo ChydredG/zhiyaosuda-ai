@@ -6,10 +6,9 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-/** 订单持久化接口。 */
 @Mapper
 public interface OrdersMapper extends BaseMapper<Orders> {
-    /** 锁定订单行，避免退款、指派和完成配送同时修改同一订单。 */
+    /** 对订单行加排他锁，串行化指派、配送状态和退款操作。 */
     @Select("SELECT * FROM orders WHERE id = #{orderId} FOR UPDATE")
     Orders selectByIdForUpdate(@Param("orderId") Long orderId);
 }

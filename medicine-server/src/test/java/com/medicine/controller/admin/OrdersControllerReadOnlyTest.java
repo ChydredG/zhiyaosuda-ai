@@ -1,15 +1,15 @@
 package com.medicine.controller.admin;
 
 import com.medicine.service.OrdersService;
-import com.medicine.pojo.vo.OrdersVO;
+import com.medicine.pojo.vo.UserOrderVO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.Mockito.when;
@@ -25,7 +25,7 @@ class OrdersControllerReadOnlyTest {
 
     @Test
     void shouldKeepReadEndpointAvailable() throws Exception {
-        when(ordersService.getAdminOrder(1L)).thenReturn(OrdersVO.builder().id(1L).orderNo("ORDER-001").build());
+        when(ordersService.adminDetail(1L)).thenReturn(UserOrderVO.builder().id(1L).orderNo("ORDER-001").build());
 
         mockMvc.perform(get("/api/admin/orders/1"))
                 .andExpect(status().isOk())
@@ -33,14 +33,10 @@ class OrdersControllerReadOnlyTest {
     }
 
     @Test
-    void shouldExposeOnlyExplicitOrderActions() throws Exception {
-        when(ordersService.startPreparing(1L)).thenReturn(
-                OrdersVO.builder().id(1L).orderNo("ORDER-001").status("PREPARING").build());
-
-        mockMvc.perform(post("/api/admin/orders/1/prepare")
+    void shouldNotExposeGenericOrderWriteEndpoint() throws Exception {
+        mockMvc.perform(post("/api/admin/orders")
                         .contentType("application/json")
                         .content("{}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("PREPARING"));
+                .andExpect(status().is4xxClientError());
     }
 }

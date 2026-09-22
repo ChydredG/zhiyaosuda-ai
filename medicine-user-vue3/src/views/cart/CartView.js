@@ -20,7 +20,7 @@ export default {
     const submitting = ref(false)
     const addresses = ref([])
     const preview = ref(null)
-    const checkoutForm = reactive({ addressId: null, userRemark: '', idempotencyKey: '' })
+    const checkoutForm = reactive({ addressId: null, remark: '', idempotencyKey: '' })
 
     onMounted(loadCart)
 
@@ -87,41 +87,32 @@ export default {
     }
 
     async function checkout() {
-      // 每次打开结算框都重新读取地址和订单预览，避免使用过期价格或库存。
       checkoutVisible.value = true
       checkoutLoading.value = true
-      addresses.value = []
       preview.value = null
-      checkoutForm.addressId = null
-      checkoutForm.userRemark = ''
-      checkoutForm.idempotencyKey = createIdempotencyKey()
+      checkoutForm.idempotencyKey = createRequestId()
       try {
-        const [addressList, orderPreview] = await Promise.all([addressApi.list(), orderApi.preview()])
-        addresses.value = addressList || []
-        preview.value = orderPreview
-        const defaultAddress = addresses.value.find(item => item.isDefault === 1) || addresses.value[0]
-        checkoutForm.addressId = defaultAddress?.id || null
+        const [addressData, previewData] = await Promise.all([addressApi.list(), orderApi.preview()])
+        addresses.value = addressData
+        preview.value = previewData
+        checkoutForm.addressId = addressData.find(item => item.isDefault === 1)?.id || addressData[0]?.id || null
       } catch (error) {
+        ElMessage.error(error.message || '结算信息加载失败')
         checkoutVisible.value = false
-        ElMessage.error(error.message || '订单预览失败')
       } finally {
         checkoutLoading.value = false
       }
     }
 
-    async function confirmOrder() {
-      if (!checkoutForm.addressId) {
-        ElMessage.warning('请先选择或新增收货地址')
-        return
-      }
+    async function submitOrder() {
+      if (!checkoutForm.addressId || !preview.value) return
       submitting.value = true
       try {
-        // 创建接口成功即代表模拟付款成功，不需要再跳转第三方收银台。
-        await orderApi.create({ ...checkoutForm })
+        const order = await orderApi.submit({ ...checkoutForm })
         checkoutVisible.value = false
         await cart.load()
-        ElMessage.success('订单已提交，模拟付款成功')
-        await router.push('/orders')
+        ElMessage.success(`订单 ${order.orderNo} 已创建并完成付款`)
+        router.push('/orders')
       } catch (error) {
         ElMessage.error(error.message || '订单提交失败')
       } finally {
@@ -129,19 +120,24 @@ export default {
       }
     }
 
-    function createIdempotencyKey() {
-      // 同一次提交失败重试时 checkoutForm 会继续保留这个值，后端据此返回原订单。
-      if (window.crypto?.randomUUID) return window.crypto.randomUUID()
-      return `order-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    function createRequestId() {
+      return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
+    }
+
+    function maskPhone(phone) {
+      return phone?.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone
+    }
+
+    function fullAddress(address) {
+      return `${address.provinceName}${address.cityName}${address.districtName}${address.detail}`
     }
 
     function money(value) {
       return Number(value || 0).toFixed(2)
     }
 
-    return {
-      addresses, busyId, cart, checkout, checkoutForm, checkoutLoading, checkoutVisible, clearInvalid,
-      clearing, confirmOrder, loading, money, openDrug, preview, removeItem, submitting, updateQuantity, updateSelected
-    }
+    return { addresses, busyId, cart, checkout, checkoutForm, checkoutLoading, checkoutVisible,
+      clearInvalid, clearing, fullAddress, loading, maskPhone, money, openDrug, preview, removeItem,
+      submitOrder, submitting, updateQuantity, updateSelected }
   }
 }

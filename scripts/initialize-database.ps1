@@ -34,7 +34,9 @@ $scripts = @(
     (Join-Path $migrationRoot "V003__store_drug_images_in_database.sql"),
     (Join-Path $migrationRoot "V004__initialize_admin_account.sql"),
     (Join-Path $migrationRoot "V005__add_ai_message_request_id.sql"),
-    (Join-Path $migrationRoot "V006__add_mock_payment_and_rider_delivery.sql")
+    (Join-Path $migrationRoot "V006__add_rider_delivery.sql"),
+    (Join-Path $migrationRoot "V007__add_mock_payment_and_refund.sql"),
+    (Join-Path $migrationRoot "V008__harden_delivery_and_inventory.sql")
 )
 if ($IncludeSeed) {
     $scripts += Join-Path $seedRoot "S001__seed_verified_otc_catalog.sql"
@@ -76,10 +78,10 @@ try {
     }
 
     $coreTableCount = & $mysqlCommand.Source @mysqlArguments --execute="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'zysd';"
-    if ($LASTEXITCODE -ne 0 -or [int]$coreTableCount -ne 14) {
-        throw "初始化后的表数量不是预期的 14 张，请检查迁移输出。"
+    if ($LASTEXITCODE -ne 0 -or [int]$coreTableCount -ne 16) {
+        throw "初始化后的表数量不是预期的 16 张，请检查迁移输出。"
     }
-    Write-Host "数据库 zysd 初始化完成，共 14 张核心表。"
+    Write-Host "数据库 zysd 初始化完成，共 16 张核心表。"
 }
 finally {
     $env:MYSQL_PWD = $previousMysqlPassword

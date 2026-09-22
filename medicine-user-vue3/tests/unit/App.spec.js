@@ -1,28 +1,28 @@
 import { shallowMount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../../src/App.vue'
-
-jest.mock('element-plus', () => ({
-  ElMessage: { info: jest.fn(), success: jest.fn(), error: jest.fn() }
-}))
-
-jest.mock('vue-router', () => ({
-  useRouter: () => ({
-    currentRoute: { value: { name: 'home', path: '/' } },
-    push: jest.fn(),
-    replace: jest.fn()
-  })
-}))
 
 describe('user App', () => {
   it('renders the site title', () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', name: 'home', component: { template: '<div />' } }]
+    })
     const wrapper = shallowMount(App, {
       global: {
-        plugins: [createPinia()],
+        plugins: [createPinia(), router],
         stubs: {
           'router-link': { template: '<a><slot /></a>' },
           'router-view': true,
-          'el-button': { template: '<button><slot /></button>' }
+          'el-button': { template: '<button><slot /></button>' },
+          'el-dialog': true,
+          'el-dropdown': true,
+          'el-dropdown-menu': true,
+          'el-dropdown-item': true,
+          'el-form': true,
+          'el-form-item': true,
+          'el-input': true
         }
       }
     })

@@ -3,6 +3,7 @@ package com.medicine.config;
 import com.medicine.interceptor.AdminAuthInterceptor;
 import com.medicine.interceptor.AiInternalAuthInterceptor;
 import com.medicine.interceptor.UserAuthInterceptor;
+import com.medicine.interceptor.RiderAuthInterceptor;
 import com.medicine.service.UserTokenService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Configuration;
@@ -16,13 +17,16 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     private final UserAuthInterceptor userAuthInterceptor;
     private final AdminAuthInterceptor adminAuthInterceptor;
     private final AiInternalAuthInterceptor aiInternalAuthInterceptor;
+    private final RiderAuthInterceptor riderAuthInterceptor;
 
     public WebMvcConfiguration(UserAuthInterceptor userAuthInterceptor,
                                AdminAuthInterceptor adminAuthInterceptor,
-                               AiInternalAuthInterceptor aiInternalAuthInterceptor) {
+                               AiInternalAuthInterceptor aiInternalAuthInterceptor,
+                               RiderAuthInterceptor riderAuthInterceptor) {
         this.userAuthInterceptor = userAuthInterceptor;
         this.adminAuthInterceptor = adminAuthInterceptor;
         this.aiInternalAuthInterceptor = aiInternalAuthInterceptor;
+        this.riderAuthInterceptor = riderAuthInterceptor;
     }
 
     /**
@@ -43,5 +47,10 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                 .excludePathPatterns("/api/admin/auth/login");
         registry.addInterceptor(aiInternalAuthInterceptor)
                 .addPathPatterns("/api/internal/ai/**");
+        registry.addInterceptor(riderAuthInterceptor)
+                .addPathPatterns("/api/rider/**")
+                .excludePathPatterns(
+                        "/api/rider/auth/sms-code",
+                        "/api/rider/auth/login");
     }
 }

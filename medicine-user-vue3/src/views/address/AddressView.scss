@@ -18,4 +18,18 @@
 .form-row { display: grid; gap: 14px; }
 .two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .three-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 760px) { .address-grid { grid-template-columns: 1fr; } .two-columns, .three-columns { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 760px) {
+  .address-page { padding: 14px 0 24px; }
+  .address-heading { align-items: center; gap: 12px; margin-bottom: 12px; padding: 18px 16px; border-radius: 14px; }
+  .address-heading h1 { margin: 4px 0; font-size: 23px; }
+  .address-heading p { display: none; }
+  .address-heading .el-button { min-height: 40px; }
+  .address-grid { grid-template-columns: 1fr; gap: 10px; }
+  .address-card { padding: 16px; }
+  .address-card header strong { font-size: 16px; }
+  .address-card p { margin-top: 12px; }
+  .address-card .address-detail { min-height: auto; }
+  .address-card footer { align-items: flex-start; }
+  .two-columns, .three-columns { grid-template-columns: 1fr; gap: 0; }
+  :deep(.el-dialog) { width: calc(100% - 20px) !important; max-height: calc(100dvh - 20px); margin: 10px auto !important; overflow-y: auto; border-radius: 16px; }
+}

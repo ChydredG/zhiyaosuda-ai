@@ -61,37 +61,31 @@
       </aside>
     </div>
 
-    <el-dialog v-model="checkoutVisible" title="确认订单" width="min(760px, calc(100vw - 32px))" destroy-on-close>
-      <div v-loading="checkoutLoading" class="checkout-dialog">
-        <section>
-          <div class="checkout-section-title"><strong>选择收货地址</strong><el-button link type="primary" @click="$router.push('/addresses')">管理地址</el-button></div>
-          <el-empty v-if="!checkoutLoading && !addresses.length" description="还没有收货地址">
-            <el-button type="primary" @click="$router.push('/addresses')">新增地址</el-button>
-          </el-empty>
-          <el-radio-group v-else v-model="checkoutForm.addressId" class="checkout-address-list">
+    <el-dialog v-model="checkoutVisible" title="确认订单" width="620px" class="checkout-dialog" destroy-on-close>
+      <div v-loading="checkoutLoading" class="checkout-content">
+        <section class="checkout-section">
+          <header><strong>收货地址</strong><el-button link type="primary" @click="$router.push('/addresses')">管理地址</el-button></header>
+          <el-radio-group v-if="addresses.length" v-model="checkoutForm.addressId" class="checkout-addresses">
             <el-radio v-for="address in addresses" :key="address.id" :value="address.id" border>
-              <strong>{{ address.consignee }} {{ address.phone }}</strong>
-              <span>{{ address.provinceName }} {{ address.cityName }} {{ address.districtName }} {{ address.detail }}</span>
+              <strong>{{ address.consignee }} {{ maskPhone(address.phone) }}</strong>
+              <span>{{ fullAddress(address) }}</span>
             </el-radio>
           </el-radio-group>
+          <el-empty v-else description="请先添加收货地址" :image-size="70">
+            <el-button type="primary" plain @click="$router.push('/addresses')">添加地址</el-button>
+          </el-empty>
         </section>
-        <section v-if="preview">
-          <div class="checkout-section-title"><strong>药品清单</strong><span>{{ preview.items?.length || 0 }} 种</span></div>
-          <div v-for="item in preview.items" :key="item.skuId" class="checkout-item">
-            <span>{{ item.drugName }} · {{ item.skuSpecification }} × {{ item.quantity }}</span>
-            <strong>￥{{ money(item.subtotalAmount) }}</strong>
+        <section v-if="preview" class="checkout-section">
+          <header><strong>商品清单</strong><span>共 {{ preview.itemCount }} 件</span></header>
+          <div v-for="item in preview.items" :key="item.skuId" class="checkout-line">
+            <span>{{ item.drugName }} · {{ item.specification }} × {{ item.quantity }}</span><strong>￥{{ money(item.subtotalAmount) }}</strong>
           </div>
-          <div class="checkout-amount"><span>商品金额</span><strong>￥{{ money(preview.itemAmount) }}</strong></div>
-          <div class="checkout-amount"><span>配送费</span><strong>￥{{ money(preview.deliveryFee) }}</strong></div>
-          <div class="checkout-amount total"><span>模拟实付</span><strong>￥{{ money(preview.totalAmount) }}</strong></div>
+          <el-input v-model="checkoutForm.remark" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="订单备注（选填）" />
+          <div class="checkout-total"><span>商品 ￥{{ money(preview.itemAmount) }} + 配送费 ￥{{ money(preview.deliveryFee) }}</span><strong>实付 ￥{{ money(preview.totalAmount) }}</strong></div>
+          <p class="mock-payment-note">演示环境：确认订单后将自动完成模拟付款。</p>
         </section>
-        <el-input v-model="checkoutForm.userRemark" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="订单备注（选填）" />
-        <p class="mock-payment-tip">本项目使用模拟支付，确认订单后将默认付款成功。</p>
       </div>
-      <template #footer>
-        <el-button @click="checkoutVisible = false">取消</el-button>
-        <el-button type="primary" :disabled="!preview || !addresses.length" :loading="submitting" @click="confirmOrder">确认订单并付款</el-button>
-      </template>
+      <template #footer><el-button @click="checkoutVisible = false">取消</el-button><el-button type="primary" :loading="submitting" :disabled="!checkoutForm.addressId || !preview" @click="submitOrder">确认订单并付款</el-button></template>
     </el-dialog>
   </section>
 </template>

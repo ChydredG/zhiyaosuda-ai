@@ -6,7 +6,8 @@
 - `medicine-pojo`：Entity、DTO、Query、VO。
 - `medicine-server`：Java 8 + Spring Boot 2.7.3 主后端。
 - `medicine-admin-vue3`：Vue 3 + JavaScript + Vue CLI 的管理端 PC 网页。
-- `medicine-user-vue3`：Vue 3 + JavaScript + Vue CLI 的用户端 PC 网页。
+- `medicine-user-vue3`：Vue 3 + JavaScript + Vue CLI 的用户端响应式网页。
+- `medicine-rider-vue3`：Vue 3 + JavaScript + Vue CLI 的骑手端，移动优先并兼容 PC。
 - `contracts`：Java 与 Python AI 服务之间的 JSON 契约。
 - `docs`：项目背景、需求、流程、数据库、接口、Agent 与其他设计文档。
 
@@ -30,7 +31,7 @@ GET http://localhost:8080/api/common/health
 
 ## 数据库与基础 CRUD
 
-当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V006 顺序迁移后包含 14 张核心表。
+当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V008 顺序迁移后包含 16 张核心表。
 完整结构参见 [数据库设计](docs/04-数据库设计.md)，迁移脚本位于：
 
 ```text
@@ -47,7 +48,7 @@ $env:SPRING_PROFILES_ACTIVE='dev'
 mvn -pl medicine-server -am spring-boot:run
 ```
 
-基础资料使用 MyBatis-Plus CRUD；订单、退款、骑手和用户资源使用专用业务接口。
+基础资源均通过 MyBatis-Plus 提供管理接口，统一形式如下：
 
 ```text
 POST   /api/admin/{resource}
@@ -62,8 +63,8 @@ DELETE /api/admin/{resource}/{id}
 主键、审计时间和逻辑删除字段不能通过请求 DTO 直接写入，管理员及用户密码哈希不会出现在响应 VO 中。
 
 资源包括管理员、用户、地址、药品分类、SPU、SKU、药品分类关联、药品图片、购物车、
-订单/明细、骑手以及 AI 会话/消息。当前已实现用户订单确认即模拟付款、全额模拟退款、
-库存锁定/释放/正式扣减，以及管理端备货、骑手指派和送达闭环；真实支付和药品批次属于后续阶段。
+订单/明细以及 AI 会话/消息。当前 CRUD 用于工程联调和后台基础维护，尚未包含最终生产环境
+所需的鉴权、资源归属校验、订单状态机和库存原子扣减；支付与药品批次属于后续阶段。
 
 进入业务开发后，先启动基础设施，再切换到 `dev` profile：
 

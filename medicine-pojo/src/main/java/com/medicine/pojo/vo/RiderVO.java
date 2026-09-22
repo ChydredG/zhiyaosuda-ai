@@ -7,24 +7,28 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/** 返回管理端的骑手展示模型，不暴露持久化操作能力。 */
+/** 返回给管理端或骑手端的骑手公开信息。 */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class RiderVO {
-    /** 骑手主键。 */
+    /** 骑手 ID。 */
     private Long id;
-    /** 骑手业务编号。 */
-    private String riderNo;
     /** 骑手姓名。 */
     private String name;
     /** 骑手手机号。 */
     private String phone;
-    /** 当前接单状态。 */
-    private String status;
+    /** 头像地址。 */
+    private String avatarUrl;
+    /** 当前工作状态。 */
+    private String workStatus;
+    /** 账号状态。 */
+    private Integer status;
+    /** 最后登录时间。 */
+    private LocalDateTime lastLoginTime;
     /** 创建时间。 */
     private LocalDateTime createTime;
-    /** 最近更新时间。 */
+    /** 更新时间。 */
     private LocalDateTime updateTime;
 }

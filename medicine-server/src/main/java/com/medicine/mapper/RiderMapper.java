@@ -6,10 +6,10 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-/** 骑手持久化接口。 */
+/** 骑手表数据访问接口。 */
 @Mapper
 public interface RiderMapper extends BaseMapper<Rider> {
-    /** 锁定骑手行，保证同一名骑手不会被两个订单同时指派。 */
-    @Select("SELECT * FROM rider WHERE id = #{riderId} FOR UPDATE")
+    /** 对骑手行加排他锁，串行化指派与上下线操作。 */
+    @Select("SELECT * FROM rider WHERE id = #{riderId} AND deleted = 0 FOR UPDATE")
     Rider selectByIdForUpdate(@Param("riderId") Long riderId);
 }
