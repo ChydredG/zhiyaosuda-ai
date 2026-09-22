@@ -48,7 +48,7 @@ $env:SPRING_PROFILES_ACTIVE='dev'
 mvn -pl medicine-server -am spring-boot:run
 ```
 
-基础资源均通过 MyBatis-Plus 提供管理接口，统一形式如下：
+药品分类、SPU、SKU 等基础资源通过 MyBatis-Plus 提供管理接口，常见形式如下：
 
 ```text
 POST   /api/admin/{resource}
@@ -62,9 +62,10 @@ DELETE /api/admin/{resource}/{id}
 分页和写入结果统一返回 `VO`；分页外层使用 `PageVO<VO>`。Entity 只在 Mapper/Service 持久化层流转，
 主键、审计时间和逻辑删除字段不能通过请求 DTO 直接写入，管理员及用户密码哈希不会出现在响应 VO 中。
 
-资源包括管理员、用户、地址、药品分类、SPU、SKU、药品分类关联、药品图片、购物车、
-订单/明细以及 AI 会话/消息。当前 CRUD 用于工程联调和后台基础维护，尚未包含最终生产环境
-所需的鉴权、资源归属校验、订单状态机和库存原子扣减；支付与药品批次属于后续阶段。
+订单、购物车、地址、骑手配送和 AI 会话使用带鉴权、归属校验及业务规则的专用接口，
+不能通过通用 CRUD 任意修改状态。当前已实现模拟付款与退款、订单快照、原子扣库存、
+配送事件和库存流水；真实支付、生产短信、药品批次和完整 Python Agent 服务仍未实现。
+可调用接口及边界见[后端接口实现手册](docs/10-后端接口实现手册.md)。
 
 进入业务开发后，先启动基础设施，再切换到 `dev` profile：
 
@@ -76,11 +77,11 @@ mvn -pl medicine-server -am spring-boot:run
 
 ## 前端
 
-分别进入两个前端目录执行：
+分别进入 `medicine-admin-vue3`、`medicine-user-vue3` 和 `medicine-rider-vue3` 执行：
 
 ```powershell
 npm install
 npm run serve
 ```
 
-管理端默认端口 `8081`，用户端默认端口 `8082`，开发代理指向 Java 后端 `8080`。
+管理端默认端口 `8081`，用户端 `8082`，骑手端 `8083`；开发代理均指向 Java 后端 `8080`。
