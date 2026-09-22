@@ -115,6 +115,7 @@ Agent 不增加额外健康或评估表，直接复用当前两张 AI 表：
   "intent": "OTC_CONSULTATION",
   "riskLevel": "SELF_CARE",
   "assessmentSummary": "用户描述轻度鼻塞和流涕，持续 1 天",
+  "conversationTitle": "鼻塞流涕用药咨询",
   "missingQuestions": [],
   "redFlags": [],
   "selfCareAdvice": ["注意休息并适量补充水分"],

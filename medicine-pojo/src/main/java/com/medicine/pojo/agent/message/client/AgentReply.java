@@ -24,6 +24,9 @@ public class AgentReply {
     /** 最终展示给用户的自然语言回答。 */
     private String answer;
 
+    /** 根据当前对话信息生成的简短会话标题。 */
+    private String conversationTitle;
+
     /** 当前信息不足时，Agent 希望继续向用户确认的问题。 */
     private List<String> missingQuestions;
 

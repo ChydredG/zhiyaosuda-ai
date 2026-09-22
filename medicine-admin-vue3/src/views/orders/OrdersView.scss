@@ -1,0 +1,11 @@
+.business-page { min-width: 980px; }
+.filter-card { margin-bottom: 18px; }
+.filter-card :deep(.el-card__body) { display: flex; gap: 12px; }
+.filter-card :deep(.el-input) { width: 300px; }
+.filter-card :deep(.el-select) { width: 160px; }
+.order-expand { padding: 12px 50px 20px; }
+.order-expand > p { margin: 6px 0; color: #62716c; }
+.order-expand > .el-table { margin-top: 12px; }
+.business-page > .el-pagination { justify-content: flex-end; margin-top: 18px; }
+.full-width { width: 100%; }
+small { color: #84908c; }

@@ -16,7 +16,14 @@
           >
             购物车{{ cart.kindCount ? ` (${cart.kindCount})` : '' }}
           </button>
-          <button type="button" @click="openProtectedModule('我的订单')">我的订单</button>
+          <button
+            type="button"
+            :class="{ active: isOrderRoute }"
+            :aria-current="isOrderRoute ? 'page' : undefined"
+            @click="openProtectedModule('我的订单', '/orders')"
+          >
+            我的订单
+          </button>
         </nav>
         <el-button
           v-if="!session.isLoggedIn"

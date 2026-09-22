@@ -93,7 +93,8 @@
     </div>
 
     <transition name="chat-panel">
-      <section v-if="chatOpen" class="ai-chat-card">
+      <div v-if="chatOpen" class="ai-chat-layer" @click.self="chatOpen = false">
+      <section class="ai-chat-card">
         <header>
           <div class="ai-avatar">AI</div>
           <div><strong>智药助手</strong><span>帮你整理需求并筛选 OTC 药品</span></div>
@@ -104,7 +105,7 @@
             <button
               type="button"
               class="new-conversation-button"
-              :disabled="chatSending || chatLoading"
+              :disabled="chatSending || chatLoading || conversationLoading"
               @click="createConversation"
             >
               <span aria-hidden="true">＋</span>
@@ -163,15 +164,16 @@
               <el-input
                 v-model="chatInput"
                 maxlength="2000"
-                :disabled="chatSending || chatLoading"
+                :disabled="chatSending || chatLoading || conversationLoading"
                 placeholder="描述你的症状或用药需求…"
                 @keyup.enter.exact="sendMessage"
               />
-              <el-button type="primary" circle :disabled="chatLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
+              <el-button type="primary" circle :disabled="chatLoading || conversationLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
             </div>
           </div>
         </div>
       </section>
+      </div>
     </transition>
     <button v-if="!chatOpen" type="button" class="ai-floating-button" aria-label="打开 AI 用药助手" @click="openAiChat">
       <span>AI</span><small>问药</small>

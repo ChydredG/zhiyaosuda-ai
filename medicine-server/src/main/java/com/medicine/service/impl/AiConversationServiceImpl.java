@@ -246,10 +246,11 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
         String message = aiMessageSendDTO.getMessage().trim();
 
         // 校验会话归属
-        queryOneConversationByUCId(conversationId, userId, 1);
+        AiConversation conversation = queryOneConversationByUCId(conversationId, userId, 1);
 
-        // 查询真实历史消息作为上下文，并排除当前 requestId，兼容旧流程留下的未完成 USER 消息。
+        // 查询真实历史消息作为上下文，并排除当前 requestId，兼容旧流程留下的未完成 USER 消息。 如果当前会话消息列表为空，说明此次会话是新创建的！
         List<AiMessage> aiMessageList = aiMessageService.listRecentContextMessages(conversationId, requestId);
+        boolean firstCompletedRound = aiMessageList.isEmpty();
 
         // 将AiMessage批量转换成AgentRecentMessage，AgentRecentMessage中只有role和message两个属性
         List<AgentRecentMessage> agentRecentMessageList = aiMessageList.stream()
@@ -295,6 +296,7 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
             AiChatResponseVO aiChatResponseVO = AiChatResponseVO.builder()
                     .requestId(requestId)
                     .conversationId(conversationId)
+                    .conversationTitle(conversation.getTitle())
                     .assistantMessage(aiMessageVO)
                     .build();
 
@@ -331,13 +333,17 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
         }
 
         // 只有 Agent 完整成功后，才进入短事务保存本轮消息。
+        String conversationTitle = firstCompletedRound
+                ? normalizeConversationTitle(agentRunResponse.getResult().getConversationTitle(), message)
+                : conversation.getTitle();
         AiMessage assistantMessage = messagePersistenceService.saveCompletedRound(
                 userId,
                 conversationId,
                 requestId,
                 message,
                 existingUser == null,
-                agentRunResponse
+                agentRunResponse,
+                firstCompletedRound ? conversationTitle : null
         );
 
         // 将agent返回的消息转换成给前端的数据结构
@@ -346,8 +352,18 @@ public class AiConversationServiceImpl extends ServiceImpl<AiConversationMapper,
         return AiChatResponseVO.builder()
                 .requestId(aiMessageSendDTO.getRequestId())
                 .conversationId(conversationId)
+                .conversationTitle(conversationTitle)
                 .assistantMessage(assistantMessageVO)
                 .build();
+    }
+
+    private String normalizeConversationTitle(String agentTitle, String firstMessage) {
+        String title = StringUtils.hasText(agentTitle) ? agentTitle : firstMessage;
+        title = title.replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\s{2,}", " ").trim();
+        if (!StringUtils.hasText(title)) {
+            return "用药咨询";
+        }
+        return title.length() <= 50 ? title : title.substring(0, 50);
     }
 
     /**

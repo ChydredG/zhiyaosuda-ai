@@ -217,18 +217,18 @@ export default {
     }
 
     async function createConversation() {
-      if (aiChat.sending || aiChat.loadingHistory) return
+      if (aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
       try {
-        await aiChat.createNewConversation(session.user.id)
+        await aiChat.startNewConversation(session.user.id)
       } catch (error) {
-        ElMessage.error(error.message || '新建会话失败')
+        ElMessage.error(error.message || '新对话初始化失败')
       }
       scrollChatToBottom()
     }
 
     async function sendMessage() {
       const content = chatInput.value.trim()
-      if (!content || aiChat.sending || aiChat.loadingHistory) return
+      if (!content || aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
       chatInput.value = ''
       try {
         await aiChat.send(session.user.id, content)

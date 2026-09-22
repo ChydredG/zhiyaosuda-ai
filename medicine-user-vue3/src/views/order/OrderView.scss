@@ -1,0 +1,28 @@
+.order-page { padding: 34px 0 70px; }
+.order-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; padding: 26px 30px; background: linear-gradient(120deg, #e9f7f2, #fff); border: 1px solid #dbece6; border-radius: 16px; }
+.order-heading span { color: #18805f; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.order-heading h1 { margin: 7px 0; color: #1d4236; font-size: 28px; }
+.order-heading p { margin: 0; color: #74837e; }
+.order-heading :deep(.el-select) { width: 150px; }
+.order-list { display: grid; gap: 16px; }
+.order-card { overflow: hidden; background: #fff; border: 1px solid #e2ebe7; border-radius: 14px; }
+.order-card > header, .order-card > footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; }
+.order-card > header { background: #f7faf9; border-bottom: 1px solid #e9efec; }
+.order-card > header > div:first-child { display: flex; flex-direction: column; gap: 5px; }
+.order-card header strong { color: #2c473e; }
+.order-card header small { color: #8a9893; }
+.order-status-tags { display: flex; gap: 7px; }
+.order-items { padding: 8px 20px; }
+.order-items > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 11px 0; border-bottom: 1px solid #eef2f0; }
+.order-items > div:last-child { border-bottom: 0; }
+.order-items span { display: flex; flex-direction: column; gap: 4px; }
+.order-items small { color: #7c8a85; }
+.order-items b { color: #d94f38; }
+.delivery-info { margin: 0 20px; padding: 12px 14px; color: #5d6f68; font-size: 12px; background: #f8faf9; border-radius: 9px; }
+.delivery-info p { margin: 5px 0; line-height: 1.6; }
+.delivery-info span { display: inline-block; width: 68px; color: #8a9893; }
+.order-card > footer { border-top: 1px solid #edf1ef; }
+.order-card > footer > span { color: #74837e; font-size: 13px; }
+.order-card > footer strong { color: #e05238; font-size: 20px; }
+.order-pagination { justify-content: center; margin-top: 24px; }
+@media (max-width: 640px) { .order-heading, .order-card > header, .order-card > footer { align-items: stretch; flex-direction: column; } .order-heading :deep(.el-select) { width: 100%; } }

@@ -1,0 +1,7 @@
+.business-page { min-width: 980px; }
+.filter-card { margin-bottom: 18px; }
+.filter-card :deep(.el-card__body) { display: flex; gap: 12px; }
+.filter-card :deep(.el-input) { width: 300px; }
+.filter-card :deep(.el-select) { width: 160px; }
+.business-page > .el-pagination { justify-content: flex-end; margin-top: 18px; }
+.busy-tip { margin-left: 8px; color: #909399; font-size: 12px; }

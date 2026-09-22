@@ -60,6 +60,39 @@
         <p>非处方药也应按说明合理使用，下单前请确认规格和数量。</p>
       </aside>
     </div>
+
+    <el-dialog v-model="checkoutVisible" title="确认订单" width="min(760px, calc(100vw - 32px))" destroy-on-close>
+      <div v-loading="checkoutLoading" class="checkout-dialog">
+        <section>
+          <div class="checkout-section-title"><strong>选择收货地址</strong><el-button link type="primary" @click="$router.push('/addresses')">管理地址</el-button></div>
+          <el-empty v-if="!checkoutLoading && !addresses.length" description="还没有收货地址">
+            <el-button type="primary" @click="$router.push('/addresses')">新增地址</el-button>
+          </el-empty>
+          <el-radio-group v-else v-model="checkoutForm.addressId" class="checkout-address-list">
+            <el-radio v-for="address in addresses" :key="address.id" :value="address.id" border>
+              <strong>{{ address.consignee }} {{ address.phone }}</strong>
+              <span>{{ address.provinceName }} {{ address.cityName }} {{ address.districtName }} {{ address.detail }}</span>
+            </el-radio>
+          </el-radio-group>
+        </section>
+        <section v-if="preview">
+          <div class="checkout-section-title"><strong>药品清单</strong><span>{{ preview.items?.length || 0 }} 种</span></div>
+          <div v-for="item in preview.items" :key="item.skuId" class="checkout-item">
+            <span>{{ item.drugName }} · {{ item.skuSpecification }} × {{ item.quantity }}</span>
+            <strong>￥{{ money(item.subtotalAmount) }}</strong>
+          </div>
+          <div class="checkout-amount"><span>商品金额</span><strong>￥{{ money(preview.itemAmount) }}</strong></div>
+          <div class="checkout-amount"><span>配送费</span><strong>￥{{ money(preview.deliveryFee) }}</strong></div>
+          <div class="checkout-amount total"><span>模拟实付</span><strong>￥{{ money(preview.totalAmount) }}</strong></div>
+        </section>
+        <el-input v-model="checkoutForm.userRemark" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="订单备注（选填）" />
+        <p class="mock-payment-tip">本项目使用模拟支付，确认订单后将默认付款成功。</p>
+      </div>
+      <template #footer>
+        <el-button @click="checkoutVisible = false">取消</el-button>
+        <el-button type="primary" :disabled="!preview || !addresses.length" :loading="submitting" @click="confirmOrder">确认订单并付款</el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
 

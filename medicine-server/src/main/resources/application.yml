@@ -5,7 +5,7 @@ spring:
   application:
     name: medicine-server
   profiles:
-    active: local-no-db
+    active: dev
   mvc:
     pathmatch:
       matching-strategy: ant_path_matcher

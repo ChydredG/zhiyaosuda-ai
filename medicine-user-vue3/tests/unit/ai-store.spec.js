@@ -75,16 +75,38 @@ describe('AI chat store retry', () => {
     expect(localStorage.getItem('medicine_ai_conversation_7')).toBe('13')
   })
 
-  it('creates a separately selectable conversation', async () => {
+  it('starts a clean local draft without creating a backend conversation', async () => {
+    const store = useAiChatStore()
+    aiApi.listConversations.mockResolvedValue({
+      records: [{ id: 12, title: '感冒咨询', status: 'ACTIVE' }]
+    })
+    aiApi.listMessages.mockResolvedValue({ records: [{ id: 1, role: 'USER', content: '旧问题' }] })
+    await store.initialize(7)
+
+    await store.startNewConversation(7)
+
+    expect(store.conversationId).toBeNull()
+    expect(store.conversations.map(item => item.id)).toEqual([12])
+    expect(store.messages).toHaveLength(1)
+    expect(aiApi.createConversation).not.toHaveBeenCalled()
+    expect(localStorage.getItem('medicine_ai_conversation_7')).toBeNull()
+  })
+
+  it('creates the draft on first send and applies the summarized title', async () => {
     const store = useAiChatStore()
     await store.initialize(7)
-    aiApi.createConversation.mockResolvedValue({ id: 21, title: '新对话 09-14 10:30', status: 'ACTIVE' })
+    await store.startNewConversation(7)
+    aiApi.createConversation.mockResolvedValue({ id: 21, title: '新对话', status: 'ACTIVE' })
+    aiApi.sendMessage.mockResolvedValue({
+      conversationTitle: '夜间干咳用药咨询',
+      assistantMessage: { id: 30, role: 'ASSISTANT', content: '请补充是否发热。' }
+    })
 
-    await store.createNewConversation(7)
+    await store.send(7, '晚上一直干咳，没有发烧')
 
+    expect(aiApi.createConversation).toHaveBeenCalledWith()
+    expect(aiApi.createConversation).toHaveBeenCalledTimes(1)
     expect(store.conversationId).toBe(21)
-    expect(store.conversations[0].id).toBe(21)
-    expect(store.messages).toHaveLength(1)
-    expect(aiApi.createConversation).toHaveBeenCalledWith(expect.stringMatching(/^新对话 \d{2}-\d{2} \d{2}:\d{2}$/))
+    expect(store.conversations[0].title).toBe('夜间干咳用药咨询')
   })
 })

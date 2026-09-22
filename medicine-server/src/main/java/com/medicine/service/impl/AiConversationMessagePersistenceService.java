@@ -48,7 +48,8 @@ public class AiConversationMessagePersistenceService {
                                         String requestId,
                                         String userContent,
                                         boolean saveUserMessage,
-                                        AgentRunResponse response) {
+                                        AgentRunResponse response,
+                                        String conversationTitle) {
         LocalDateTime now = LocalDateTime.now();
         AgentReply reply = response.getResult();
 
@@ -92,6 +93,7 @@ public class AiConversationMessagePersistenceService {
                 Wrappers.<AiConversation>lambdaUpdate()
                         .eq(AiConversation::getId, conversationId)
                         .eq(AiConversation::getUserId, userId)
+                        .set(conversationTitle != null, AiConversation::getTitle, conversationTitle)
                         .set(AiConversation::getRiskLevel, reply.getRiskLevel())
                         .set(AiConversation::getModelName, response.getMode())
                         .set(AiConversation::getLastMessageTime, now)
