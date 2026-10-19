@@ -4,7 +4,8 @@ param(
     [int]$DbPort = 3306,
     [string]$DbUser = "root",
     [string]$DbPassword = $env:MEDICINE_MYSQL_PASSWORD,
-    [switch]$IncludeSeed
+    [switch]$IncludeSeed,
+    [switch]$IncludeExtendedSeed
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,10 +37,14 @@ $scripts = @(
     (Join-Path $migrationRoot "V005__add_ai_message_request_id.sql"),
     (Join-Path $migrationRoot "V006__add_rider_delivery.sql"),
     (Join-Path $migrationRoot "V007__add_mock_payment_and_refund.sql"),
-    (Join-Path $migrationRoot "V008__harden_delivery_and_inventory.sql")
+    (Join-Path $migrationRoot "V008__harden_delivery_and_inventory.sql"),
+    (Join-Path $migrationRoot "V009__support_manual_inventory_and_order_cancellation.sql")
 )
 if ($IncludeSeed) {
     $scripts += Join-Path $seedRoot "S001__seed_verified_otc_catalog.sql"
+}
+if ($IncludeExtendedSeed) {
+    $scripts += Join-Path $seedRoot "S002__seed_extended_otc_catalog.sql"
 }
 
 foreach ($scriptPath in $scripts) {
@@ -69,9 +74,8 @@ try {
     }
 
     foreach ($scriptPath in $scripts) {
-        $mysqlSourcePath = $scriptPath.Replace("\", "/")
         Write-Host "正在执行：$(Split-Path -Leaf $scriptPath)"
-        & $mysqlCommand.Source @mysqlArguments --execute="source $mysqlSourcePath;"
+        Get-Content -LiteralPath $scriptPath -Raw -Encoding UTF8 | & $mysqlCommand.Source @mysqlArguments
         if ($LASTEXITCODE -ne 0) {
             throw "数据库脚本执行失败：$scriptPath"
         }

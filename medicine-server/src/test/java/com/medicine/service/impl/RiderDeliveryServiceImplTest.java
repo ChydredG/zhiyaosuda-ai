@@ -52,7 +52,7 @@ class RiderDeliveryServiceImplTest {
 
     @Test
     void shouldAssignAvailableRiderToOrder() {
-        Orders order = Orders.builder().id(10L).orderNo("ORDER-10").status("PENDING_PROCESSING").build();
+        Orders order = Orders.builder().id(10L).orderNo("ORDER-10").status("PREPARING").build();
         Rider rider = Rider.builder().id(3L).status(1).workStatus("AVAILABLE").build();
         when(ordersMapper.selectByIdForUpdate(10L)).thenReturn(order);
         when(riderService.getByIdForUpdate(3L)).thenReturn(rider);
@@ -66,6 +66,19 @@ class RiderDeliveryServiceImplTest {
         assertEquals("BUSY", rider.getWorkStatus());
         assertEquals("WAITING_ACCEPT", result.getStatus());
         verify(riderService).updateById(rider);
+    }
+
+    @Test
+    void shouldRejectAssignmentBeforePreparation() {
+        Orders order = Orders.builder().id(10L).status("PENDING_PROCESSING").build();
+        Rider rider = Rider.builder().id(3L).status(1).workStatus("AVAILABLE").build();
+        when(ordersMapper.selectByIdForUpdate(10L)).thenReturn(order);
+        when(riderService.getByIdForUpdate(3L)).thenReturn(rider);
+
+        BusinessException exception = assertThrows(BusinessException.class, () -> service.assign(10L, 3L));
+
+        assertEquals("ORDER_CANNOT_ASSIGN", exception.getCode());
+        verify(ordersMapper, never()).updateById(any(Orders.class));
     }
 
     @Test

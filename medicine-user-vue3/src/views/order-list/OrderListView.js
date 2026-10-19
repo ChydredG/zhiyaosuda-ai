@@ -12,11 +12,16 @@ export default {
     const session = useSessionStore()
     const loading = ref(false)
     const orders = ref([])
+    const current = ref(1)
+    const pageSize = 10
+    const total = ref(0)
     const status = ref('')
     const statusOptions = [
       { label: '待处理', value: 'PENDING_PROCESSING' },
+      { label: '备货中', value: 'PREPARING' },
       { label: '配送中', value: 'DELIVERING' },
       { label: '已完成', value: 'COMPLETED' },
+      { label: '已取消', value: 'CANCELLED' },
       { label: '已退款', value: 'REFUNDED' }
     ]
 
@@ -30,12 +35,19 @@ export default {
       }
       loading.value = true
       try {
-        orders.value = await orderApi.list(status.value)
+        const page = await orderApi.page({ current: current.value, size: pageSize, status: status.value || undefined })
+        orders.value = page.records || []
+        total.value = page.total || 0
       } catch (error) {
         ElMessage.error(error.message || '订单加载失败')
       } finally {
         loading.value = false
       }
+    }
+
+    function changePage(value) {
+      current.value = value
+      loadOrders()
     }
 
     function statusLabel(value) {
@@ -52,6 +64,6 @@ export default {
     function money(value) { return Number(value || 0).toFixed(2) }
     function maskPhone(phone) { return phone?.length === 11 ? `${phone.slice(0, 3)}****${phone.slice(7)}` : phone }
 
-    return { deliveryLabel, formatTime, loadOrders, loading, maskPhone, money, orders, payLabel, status, statusLabel, statusOptions, statusType }
+    return { changePage, current, deliveryLabel, formatTime, loadOrders, loading, maskPhone, money, orders, pageSize, payLabel, status, statusLabel, statusOptions, statusType, total }
   }
 }

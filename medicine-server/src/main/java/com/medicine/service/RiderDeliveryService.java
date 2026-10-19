@@ -2,6 +2,7 @@ package com.medicine.service;
 
 import com.medicine.pojo.vo.RiderOrderVO;
 import com.medicine.pojo.vo.RiderVO;
+import com.medicine.pojo.vo.RiderStatsVO;
 
 import java.util.List;
 
@@ -25,4 +26,6 @@ public interface RiderDeliveryService {
     RiderOrderVO reportException(Long riderId, Long orderId, String reason);
     /** 骑手主动切换可接单或离线状态。 */
     RiderVO updateWorkStatus(Long riderId, String workStatus);
+    /** 查询骑手今日完成量和当前任务数量。 */
+    RiderStatsVO stats(Long riderId);
 }

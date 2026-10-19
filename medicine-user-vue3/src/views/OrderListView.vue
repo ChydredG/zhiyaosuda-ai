@@ -26,9 +26,15 @@
           <p v-if="order.deliveryStatus">配送进度：{{ deliveryLabel(order.deliveryStatus) }}</p>
           <p v-if="order.refundReason">退款原因：{{ order.refundReason }}</p>
         </div>
-        <footer><span>配送费 ￥{{ money(order.deliveryFee) }}</span><strong>{{ order.payStatus === 'REFUNDED' ? '已退款' : '实付' }} ￥{{ money(order.totalAmount) }}</strong></footer>
+        <footer>
+          <el-button text type="primary" @click="$router.push(`/orders/${order.id}`)">查看详情</el-button>
+          <span>配送费 ￥{{ money(order.deliveryFee) }}</span>
+          <strong>{{ order.payStatus === 'REFUNDED' ? '已退款' : '实付' }} ￥{{ money(order.totalAmount) }}</strong>
+        </footer>
       </article>
     </div>
+    <el-pagination v-if="total > pageSize" class="order-pagination" background layout="prev, pager, next"
+      :current-page="current" :page-size="pageSize" :total="total" @current-change="changePage" />
   </section>
 </template>
 

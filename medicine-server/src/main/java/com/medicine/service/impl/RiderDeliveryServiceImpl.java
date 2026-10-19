@@ -13,14 +13,17 @@ import com.medicine.pojo.vo.RiderOrderItemVO;
 import com.medicine.pojo.vo.RiderOrderVO;
 import com.medicine.pojo.vo.DeliveryEventVO;
 import com.medicine.pojo.vo.RiderVO;
+import com.medicine.pojo.vo.RiderStatsVO;
 import com.medicine.service.RiderDeliveryService;
 import com.medicine.service.RiderService;
+import com.medicine.service.support.OrderStatusMachine;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Collections;
@@ -69,9 +72,7 @@ public class RiderDeliveryServiceImpl implements RiderDeliveryService {
         if ("OFFLINE".equals(rider.getWorkStatus())) {
             throw new BusinessException("RIDER_OFFLINE", "骑手当前离线，不能指派任务");
         }
-        if (Arrays.asList("COMPLETED", "CANCELLED", "REFUNDED").contains(order.getStatus())) {
-            throw new BusinessException("ORDER_CANNOT_ASSIGN", "已完成、已取消或已退款订单不能指派骑手");
-        }
+        OrderStatusMachine.requireCanAssign(order);
         if (riderId.equals(order.getRiderId())
                 && Arrays.asList("WAITING_ACCEPT", "WAITING_PICKUP").contains(order.getDeliveryStatus())) {
             return toVo(order);
@@ -226,6 +227,17 @@ public class RiderDeliveryServiceImpl implements RiderDeliveryService {
                 .avatarUrl(rider.getAvatarUrl()).workStatus(rider.getWorkStatus()).status(rider.getStatus())
                 .lastLoginTime(rider.getLastLoginTime()).createTime(rider.getCreateTime())
                 .updateTime(rider.getUpdateTime()).build();
+    }
+
+    /** 返回基于真实订单数据的骑手统计，不再展示静态配送费或评分。 */
+    @Override
+    public RiderStatsVO stats(Long riderId) {
+        Long completed = ordersMapper.selectCount(new QueryWrapper<Orders>().eq("rider_id", riderId)
+                .eq("delivery_status", "COMPLETED").ge("complete_time", LocalDate.now().atStartOfDay()));
+        Long exceptions = ordersMapper.selectCount(new QueryWrapper<Orders>().eq("rider_id", riderId)
+                .eq("delivery_status", "EXCEPTION"));
+        return RiderStatsVO.builder().completedToday(completed == null ? 0L : completed)
+                .activeTaskCount(activeTaskCount(riderId)).exceptionTaskCount(exceptions == null ? 0L : exceptions).build();
     }
 
     /** 查询订单，不存在时抛出统一业务异常。 */

@@ -29,6 +29,7 @@ import com.medicine.pojo.vo.UserOrderItemVO;
 import com.medicine.pojo.vo.UserOrderVO;
 import com.medicine.pojo.vo.DeliveryEventVO;
 import com.medicine.service.OrdersService;
+import com.medicine.service.support.OrderStatusMachine;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -83,13 +84,19 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserOrderVO submit(Long userId, OrderSubmitDTO dto) {
+        // 健壮性检查：根据前端生成的订单KEY，查库中是否已存在一样的订单
         Orders existing = ordersMapper.selectOne(new LambdaQueryWrapper<Orders>()
                 .eq(Orders::getUserId, userId).eq(Orders::getIdempotencyKey, dto.getIdempotencyKey()).last("LIMIT 1"));
         if (existing != null) return toVo(existing);
+
+        // 健壮性检查：鉴定用户下单地址
         UserAddress address = addressMapper.selectOne(new LambdaQueryWrapper<UserAddress>()
                 .eq(UserAddress::getId, dto.getAddressId()).eq(UserAddress::getUserId, userId));
         if (address == null) throw new BusinessException("ADDRESS_NOT_FOUND", "收货地址不存在或无权使用");
 
+
+        // 对用户所选购物车列表物品进行上锁，防止重复下单
+        // 健壮性检查：/如果用户没有选择商品就点了结算
         List<ShoppingCart> lockedCarts = cartMapper.selectSelectedForUpdate(userId);
         existing = ordersMapper.selectOne(new LambdaQueryWrapper<Orders>()
                 .eq(Orders::getUserId, userId).eq(Orders::getIdempotencyKey, dto.getIdempotencyKey()).last("LIMIT 1"));
@@ -134,6 +141,21 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         return ordersMapper.selectList(query).stream().map(this::toVo).collect(Collectors.toList());
     }
 
+    /** 对用户订单执行数据库分页，避免订单增长后一次加载全部明细。 */
+    @Override
+    public PageVO<UserOrderVO> pageByUser(Long userId, long current, long size, String status) {
+        long safeCurrent = Math.max(current, 1L);
+        long safeSize = Math.min(Math.max(size, 1L), MAX_PAGE_SIZE);
+        LambdaQueryWrapper<Orders> query = new LambdaQueryWrapper<Orders>()
+                .eq(Orders::getUserId, userId)
+                .orderByDesc(Orders::getOrderTime)
+                .orderByDesc(Orders::getId);
+        if (StringUtils.hasText(status)) query.eq(Orders::getStatus, status.trim());
+        IPage<Orders> page = ordersMapper.selectPage(new Page<Orders>(safeCurrent, safeSize), query);
+        return PageVO.<UserOrderVO>builder().current(page.getCurrent()).size(page.getSize()).total(page.getTotal())
+                .pages(page.getPages()).records(page.getRecords().stream().map(this::toVo).collect(Collectors.toList())).build();
+    }
+
     /** 校验订单归属后返回单个用户订单详情，防止越权读取。 */
     @Override
     public UserOrderVO detailByUser(Long userId, Long orderId) {
@@ -167,6 +189,52 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         return toVo(order);
     }
 
+    /** 锁定订单后将待处理状态推进到备货中，重复请求保持幂等。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserOrderVO prepare(Long orderId) {
+        Orders order = ordersMapper.selectByIdForUpdate(orderId);
+        if (order == null) throw new BusinessException("ORDER_NOT_FOUND", "订单不存在");
+        if ("PREPARING".equals(order.getStatus())) return toVo(order);
+        OrderStatusMachine.requireCanPrepare(order);
+        order.setStatus("PREPARING");
+        order.setPrepareTime(LocalDateTime.now());
+        updateOrder(order);
+        recordOrderEvent(order.getId(), "PREPARING", null, "ADMIN", null);
+        return toVo(order);
+    }
+
+    /** 校验订单归属和状态后取消订单、完成模拟退款并逐项恢复库存。 */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserOrderVO cancelByUser(Long userId, Long orderId, String reason) {
+        Orders order = ordersMapper.selectByIdForUpdate(orderId);
+        if (order == null || !userId.equals(order.getUserId())) {
+            throw new BusinessException("ORDER_NOT_FOUND", "订单不存在或无权操作");
+        }
+        if ("CANCELLED".equals(order.getStatus())) return toVo(order);
+        OrderStatusMachine.requireCanCancel(order);
+        for (OrderItem item : listItems(order.getId())) {
+            if (skuMapper.restoreStock(item.getSkuId(), item.getQuantity()) != 1) {
+                throw new BusinessException("INVENTORY_RESTORE_FAILED", "取消订单库存恢复失败，请联系客服");
+            }
+            recordInventoryChange(item, "CANCEL_IN", item.getQuantity());
+        }
+        LocalDateTime now = LocalDateTime.now();
+        order.setStatus("CANCELLED");
+        order.setCancelReason(reason.trim());
+        order.setCancelTime(now);
+        if ("PAID".equals(order.getPayStatus())) {
+            order.setPayStatus("REFUNDED");
+            order.setRefundAmount(order.getTotalAmount());
+            order.setRefundReason("用户取消：" + reason.trim());
+            order.setRefundTime(now);
+        }
+        updateOrder(order);
+        recordOrderEvent(order.getId(), "CANCELLED", reason.trim(), "USER", userId);
+        return toVo(order);
+    }
+
     /** 对尚未进入配送的已支付订单执行模拟退款，恢复库存并记录完整退款信息。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -189,7 +257,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         order.setRefundAmount(order.getTotalAmount());
         order.setRefundReason(reason.trim());
         order.setRefundTime(LocalDateTime.now());
-        if (ordersMapper.updateById(order) != 1) throw new BusinessException("ORDER_UPDATE_CONFLICT", "订单状态已变化，请刷新后重试");
+        updateOrder(order);
         return toVo(order);
     }
 
@@ -238,9 +306,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
                 .paymentNo(order.getPaymentNo()).consignee(order.getConsignee()).phone(order.getPhone())
                 .address(order.getAddressSnapshot()).itemAmount(order.getItemAmount()).deliveryFee(order.getDeliveryFee())
                 .totalAmount(order.getTotalAmount()).refundAmount(order.getRefundAmount()).refundReason(order.getRefundReason())
+                .cancelReason(order.getCancelReason())
                 .remark(order.getUserRemark()).riderId(order.getRiderId()).deliveryStatus(order.getDeliveryStatus())
                 .orderTime(order.getOrderTime()).paymentTime(order.getPaymentTime()).refundTime(order.getRefundTime())
-                .completeTime(order.getCompleteTime()).items(items).deliveryEvents(deliveryEvents).build();
+                .prepareTime(order.getPrepareTime()).completeTime(order.getCompleteTime()).cancelTime(order.getCancelTime())
+                .items(items).deliveryEvents(deliveryEvents).build();
     }
 
     /** 查询指定订单的所有商品快照。 */
@@ -256,7 +326,21 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, Orders> impleme
         inventoryChangeMapper.insert(InventoryChange.builder()
                 .skuId(item.getSkuId()).orderId(item.getOrderId()).orderItemId(item.getId())
                 .changeType(changeType).changeQuantity(changeQuantity).businessKey(businessKey)
+                .operatorType("SYSTEM")
                 .createTime(LocalDateTime.now()).build());
+    }
+
+    /** 写入订单处理事件，与配送事件合并为用户可见的时间线。 */
+    private void recordOrderEvent(Long orderId, String eventType, String reason, String operatorType, Long operatorId) {
+        deliveryEventMapper.insert(DeliveryEvent.builder().orderId(orderId).eventType(eventType).reason(reason)
+                .operatorType(operatorType).operatorId(operatorId).createTime(LocalDateTime.now()).build());
+    }
+
+    /** 统一处理乐观锁冲突。 */
+    private void updateOrder(Orders order) {
+        if (ordersMapper.updateById(order) != 1) {
+            throw new BusinessException("ORDER_UPDATE_CONFLICT", "订单状态已变化，请刷新后重试");
+        }
     }
 
     /** 生成带时间前缀且足够避免碰撞的业务订单号。 */

@@ -20,7 +20,7 @@
 
 ```powershell
 mvn -pl medicine-server -am clean package
-mvn -pl medicine-server -am spring-boot:run
+java -jar medicine-server/target/medicine-server-1.0.0-SNAPSHOT.jar
 ```
 
 默认使用 `local-no-db` profile，因此骨架健康接口可以在没有 MySQL 的情况下启动：
@@ -31,12 +31,16 @@ GET http://localhost:8080/api/common/health
 
 ## 数据库与基础 CRUD
 
-当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V008 顺序迁移后包含 16 张核心表。
+当前 MVP 使用 MySQL 8 数据库 `zysd`，按 V001～V009 顺序迁移后包含 16 张核心表。
 完整结构参见 [数据库设计](docs/04-数据库设计.md)，迁移脚本位于：
 
 ```text
 medicine-server/src/main/resources/sql/migration/
 ```
+
+全新数据库使用 `scripts/initialize-database.ps1`，已有 V001～V004 开发库使用
+`scripts/upgrade-database.ps1` 补齐 V005～V009。开发环境启动时会校验关键表和字段，迁移缺失时直接给出升级提示，
+避免在“我的订单”等业务请求中才出现服务器内部错误。
 
 按 `.env.example` 设置所需环境变量后，启用 `dev` profile：
 
@@ -45,7 +49,7 @@ $env:MEDICINE_MYSQL_DATABASE='zysd'
 $env:MEDICINE_MYSQL_USERNAME='root'
 $env:MEDICINE_MYSQL_PASSWORD='root'
 $env:SPRING_PROFILES_ACTIVE='dev'
-mvn -pl medicine-server -am spring-boot:run
+java -jar medicine-server/target/medicine-server-1.0.0-SNAPSHOT.jar
 ```
 
 药品分类、SPU、SKU 等基础资源通过 MyBatis-Plus 提供管理接口，常见形式如下：
@@ -72,7 +76,7 @@ DELETE /api/admin/{resource}/{id}
 ```powershell
 docker compose up -d
 $env:SPRING_PROFILES_ACTIVE='dev'
-mvn -pl medicine-server -am spring-boot:run
+java -jar medicine-server/target/medicine-server-1.0.0-SNAPSHOT.jar
 ```
 
 ## 前端

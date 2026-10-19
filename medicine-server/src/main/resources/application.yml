@@ -5,13 +5,14 @@ spring:
   application:
     name: medicine-server
   profiles:
-    active: local-no-db
+    active: ${SPRING_PROFILES_ACTIVE:local-no-db}
   mvc:
     pathmatch:
       matching-strategy: ant_path_matcher
   redis:
-    host: 127.0.0.1
-    port: 6379
+    host: ${MEDICINE_REDIS_HOST:127.0.0.1}
+    port: ${MEDICINE_REDIS_PORT:6379}
+    password: ${MEDICINE_REDIS_PASSWORD:}
   servlet:
     multipart:
       max-file-size: 5MB
@@ -34,14 +35,16 @@ medicine:
     admin-token-ttl-seconds: 28800
     rider-token-ttl-seconds: 604800
   sms:
-    mock-enabled: true
+    mock-enabled: ${MEDICINE_SMS_MOCK_ENABLED:true}
   ai:
-    base-url: http://127.0.0.1:8090/internal/agent/runs
-    service-token: local-dev-medicine-agent-2026
-    connect-timeout-ms: 3000
-    read-timeout-ms: 60000
+    base-url: ${MEDICINE_AI_BASE_URL:http://127.0.0.1:8090/internal/agent/runs}
+    service-token: ${MEDICINE_AI_SERVICE_TOKEN:}
+    connect-timeout-ms: ${MEDICINE_AI_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${MEDICINE_AI_READ_TIMEOUT_MS:60000}
   context:
     limit: 20
   store:
-    name: 智药速达门店
-    address: 请在配置中填写实际取货地址
+    name: ${MEDICINE_STORE_NAME:智药速达门店}
+    address: ${MEDICINE_STORE_ADDRESS:请在配置中填写实际取货地址}
+  database:
+    schema-validation-enabled: ${MEDICINE_SCHEMA_VALIDATION_ENABLED:true}

@@ -4,4 +4,4 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MEDICINE_MYSQL_HOST:127.0.0.1}:${MEDICINE_MYSQL_PORT:3306}/${MEDICINE_MYSQL_DATABASE:zysd}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${MEDICINE_MYSQL_USERNAME:root}
-    password: ${MEDICINE_MYSQL_PASSWORD:root}
+    password: ${MEDICINE_MYSQL_PASSWORD:}

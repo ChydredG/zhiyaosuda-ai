@@ -45,6 +45,8 @@ public class UserOrderVO {
     private BigDecimal refundAmount;
     /** 退款原因。 */
     private String refundReason;
+    /** 取消原因。 */
+    private String cancelReason;
     /** 用户备注。 */
     private String remark;
     /** 当前骑手 ID。 */
@@ -57,8 +59,12 @@ public class UserOrderVO {
     private LocalDateTime paymentTime;
     /** 退款时间。 */
     private LocalDateTime refundTime;
+    /** 开始备货时间。 */
+    private LocalDateTime prepareTime;
     /** 完成时间。 */
     private LocalDateTime completeTime;
+    /** 取消时间。 */
+    private LocalDateTime cancelTime;
     /** 商品明细。 */
     private List<UserOrderItemVO> items;
     /** 配送状态变化轨迹。 */

@@ -16,7 +16,7 @@
         <el-table-column label="订单状态" width="110"><template #default="{ row }"><el-tag :type="statusType(row.status)">{{ statusLabel(row.status) }}</el-tag></template></el-table-column>
         <el-table-column label="配送" min-width="130"><template #default="{ row }">{{ deliveryLabel(row.deliveryStatus) }}<small v-if="row.riderId"><br>骑手 #{{ row.riderId }}</small></template></el-table-column>
         <el-table-column label="下单时间" width="155"><template #default="{ row }">{{ formatTime(row.orderTime) }}</template></el-table-column>
-        <el-table-column label="操作" fixed="right" width="180"><template #default="{ row }"><el-button link type="primary" @click="showDetail(row)">详情</el-button><el-button v-if="canAssign(row)" link type="success" @click="openAssign(row)">指派</el-button><el-button v-if="canRefund(row)" link type="danger" @click="refund(row)">退款</el-button></template></el-table-column>
+        <el-table-column label="操作" fixed="right" width="230"><template #default="{ row }"><el-button link type="primary" @click="showDetail(row)">详情</el-button><el-button v-if="row.status === 'PENDING_PROCESSING'" link type="warning" @click="prepare(row)">开始备货</el-button><el-button v-if="canAssign(row)" link type="success" @click="openAssign(row)">指派</el-button><el-button v-if="canRefund(row)" link type="danger" @click="refund(row)">退款</el-button></template></el-table-column>
       </el-table>
       <el-pagination v-model:current-page="query.current" v-model:page-size="query.size" :total="page.total" layout="total, prev, pager, next" @current-change="load" />
     </el-card>

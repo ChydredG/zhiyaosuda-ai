@@ -81,4 +81,37 @@ class OrdersServiceImplTest {
 
         assertEquals("ORDER_ALREADY_DELIVERING", exception.getCode());
     }
+
+    @Test
+    void shouldPreparePendingOrder() {
+        Orders order = Orders.builder().id(8L).status("PENDING_PROCESSING").version(0).build();
+        when(ordersMapper.selectByIdForUpdate(8L)).thenReturn(order);
+        when(ordersMapper.updateById(order)).thenReturn(1);
+        when(orderItemMapper.selectList(any(Wrapper.class))).thenReturn(Collections.emptyList());
+
+        UserOrderVO result = service.prepare(8L);
+
+        assertEquals("PREPARING", result.getStatus());
+        assertNotNull(result.getPrepareTime());
+        verify(deliveryEventMapper).insert(any(com.medicine.pojo.entity.DeliveryEvent.class));
+    }
+
+    @Test
+    void shouldCancelOwnedOrderAndRestoreStock() {
+        Orders order = Orders.builder().id(8L).userId(5L).status("PREPARING").payStatus("PAID")
+                .totalAmount(new BigDecimal("25.00")).version(0).build();
+        OrderItem item = OrderItem.builder().id(1L).orderId(8L).skuId(3L).quantity(2).build();
+        when(ordersMapper.selectByIdForUpdate(8L)).thenReturn(order);
+        when(orderItemMapper.selectList(any(Wrapper.class))).thenReturn(Collections.singletonList(item));
+        when(ordersMapper.updateById(order)).thenReturn(1);
+        when(skuMapper.restoreStock(3L, 2)).thenReturn(1);
+
+        UserOrderVO result = service.cancelByUser(5L, 8L, "买错规格");
+
+        assertEquals("CANCELLED", result.getStatus());
+        assertEquals("REFUNDED", result.getPayStatus());
+        assertEquals("买错规格", result.getCancelReason());
+        assertNotNull(result.getCancelTime());
+        verify(inventoryChangeMapper).insert(any(InventoryChange.class));
+    }
 }

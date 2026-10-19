@@ -3,7 +3,9 @@ package com.medicine.controller.user;
 import com.medicine.common.result.Result;
 import com.medicine.interceptor.UserAuthInterceptor;
 import com.medicine.pojo.dto.OrderSubmitDTO;
+import com.medicine.pojo.dto.OrderCancelDTO;
 import com.medicine.pojo.vo.OrderPreviewVO;
+import com.medicine.pojo.vo.PageVO;
 import com.medicine.pojo.vo.UserOrderVO;
 import com.medicine.service.OrdersService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,10 +50,27 @@ public class UserOrderController {
         return Result.success(ordersService.listByUser(userId, status));
     }
 
+    /** 分页返回当前用户的订单，供订单中心使用。 */
+    @GetMapping("/page")
+    public Result<PageVO<UserOrderVO>> page(@RequestAttribute(UserAuthInterceptor.USER_ID_ATTRIBUTE) Long userId,
+                                             @RequestParam(defaultValue = "1") long current,
+                                             @RequestParam(defaultValue = "10") long size,
+                                             @RequestParam(required = false) String status) {
+        return Result.success(ordersService.pageByUser(userId, current, size, status));
+    }
+
     /** 返回当前用户自己的订单详情。 */
     @GetMapping("/{id}")
     public Result<UserOrderVO> detail(@RequestAttribute(UserAuthInterceptor.USER_ID_ATTRIBUTE) Long userId,
                                       @PathVariable Long id) {
         return Result.success(ordersService.detailByUser(userId, id));
+    }
+
+    /** 取消尚未进入配送的订单，并完成模拟退款。 */
+    @PostMapping("/{id}/cancel")
+    public Result<UserOrderVO> cancel(@RequestAttribute(UserAuthInterceptor.USER_ID_ATTRIBUTE) Long userId,
+                                      @PathVariable Long id,
+                                      @Valid @RequestBody OrderCancelDTO dto) {
+        return Result.success(ordersService.cancelByUser(userId, id, dto.getReason()));
     }
 }

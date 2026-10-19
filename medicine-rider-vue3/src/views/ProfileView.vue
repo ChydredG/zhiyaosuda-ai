@@ -1,20 +1,21 @@
 <template>
   <section class="app-width profile-page">
     <div class="profile-card"><span class="avatar">{{ session.rider?.name?.slice(0, 1) || '骑' }}</span><div><h1>{{ session.rider?.name || '骑手' }}</h1><p>{{ maskPhone(session.rider?.phone) }} · 已认证骑手</p></div><b>{{ workText }}</b></div>
-    <div class="stats"><article><strong>2</strong><span>今日完成</span></article><article><strong>¥18.00</strong><span>今日配送费</span></article><article><strong>4.9</strong><span>服务评分</span></article></div>
-    <div class="settings"><button type="button" @click="toggleWorkStatus">{{ session.rider?.workStatus === 'OFFLINE' ? '开始接单' : '暂停接单' }}<span>›</span></button><button type="button">配送规则<span>›</span></button><button type="button">问题反馈<span>›</span></button><button type="button">关于骑手端<span>›</span></button></div>
+    <div class="stats"><article><strong>{{ stats.completedToday }}</strong><span>今日完成</span></article><article><strong>{{ stats.activeTaskCount }}</strong><span>进行中任务</span></article><article><strong>{{ stats.exceptionTaskCount }}</strong><span>异常任务</span></article></div>
+    <div class="settings"><button type="button" @click="toggleWorkStatus">{{ session.rider?.workStatus === 'OFFLINE' ? '开始接单' : '暂停接单' }}<span>›</span></button></div>
     <el-button class="logout" size="large" @click="logout">退出登录</el-button>
   </section>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useRiderSessionStore } from '@/stores/session'
 import { riderApi } from '@/api/rider'
 const session = useRiderSessionStore()
 const router = useRouter()
+const stats = reactive({ completedToday: 0, activeTaskCount: 0, exceptionTaskCount: 0 })
 function maskPhone(phone = '') { return phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') }
 const workText = computed(() => ({ AVAILABLE: '可接单', BUSY: '配送中', OFFLINE: '已离线' })[session.rider?.workStatus] || '未知状态')
 async function toggleWorkStatus() {
@@ -30,6 +31,11 @@ async function logout() {
   session.clear()
   router.replace('/login')
 }
+onMounted(async () => {
+  if (session.demoMode) return
+  try { Object.assign(stats, (await riderApi.stats()).data || {}) }
+  catch (error) { ElMessage.error(error.message || '任务统计加载失败') }
+})
 </script>
 
 <style scoped lang="scss">

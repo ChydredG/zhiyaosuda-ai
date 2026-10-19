@@ -10,6 +10,9 @@ export const riderApi = {
   profile() {
     return http.get('/profile')
   },
+  stats() {
+    return http.get('/profile/stats')
+  },
   updateWorkStatus(workStatus) {
     return http.put('/profile/work-status', { workStatus })
   },

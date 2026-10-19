@@ -3,6 +3,7 @@ package com.medicine.controller.rider;
 import com.medicine.common.result.Result;
 import com.medicine.interceptor.RiderAuthInterceptor;
 import com.medicine.pojo.vo.RiderVO;
+import com.medicine.pojo.vo.RiderStatsVO;
 import com.medicine.pojo.dto.RiderWorkStatusDTO;
 import com.medicine.service.RiderAuthService;
 import com.medicine.service.RiderDeliveryService;
@@ -31,6 +32,12 @@ public class RiderProfileController {
     @GetMapping
     public Result<RiderVO> profile(@RequestAttribute(RiderAuthInterceptor.RIDER_ID_ATTRIBUTE) Long riderId) {
         return Result.success(riderAuthService.getCurrentRider(riderId));
+    }
+
+    /** 返回当前骑手的真实任务统计。 */
+    @GetMapping("/stats")
+    public Result<RiderStatsVO> stats(@RequestAttribute(RiderAuthInterceptor.RIDER_ID_ATTRIBUTE) Long riderId) {
+        return Result.success(riderDeliveryService.stats(riderId));
     }
 
     /** 切换可接单或离线状态，有活动任务时不允许离线。 */

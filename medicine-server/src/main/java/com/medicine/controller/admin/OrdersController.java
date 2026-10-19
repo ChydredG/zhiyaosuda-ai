@@ -40,6 +40,12 @@ public class OrdersController {
         return Result.success(ordersService.adminDetail(id));
     }
 
+    /** 将待处理订单推进到备货中，之后才能指派骑手。 */
+    @PostMapping("/{id}/prepare")
+    public Result<UserOrderVO> prepare(@PathVariable Long id) {
+        return Result.success(ordersService.prepare(id));
+    }
+
     /** 对未进入配送的订单执行模拟退款。 */
     @PostMapping("/{id}/refund")
     public Result<UserOrderVO> refund(@PathVariable Long id, @Valid @RequestBody OrderRefundDTO dto) {

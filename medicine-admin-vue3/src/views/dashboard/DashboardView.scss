@@ -1,1 +1,6 @@
-// 工作台页面样式预留。
+.metric-label { color: #7a8983; font-size: 13px; }
+.metric-value { margin-top: 12px; color: #185f4d; font-size: 30px; font-weight: 750; }
+.operations-card { margin-top: 20px; }
+.operations { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.operations a { display: flex; align-items: center; flex-direction: column; gap: 7px; padding: 18px; color: #6f7d78; text-decoration: none; background: #f7faf9; border-radius: 10px; }
+.operations strong { color: #d45d3b; font-size: 24px; }

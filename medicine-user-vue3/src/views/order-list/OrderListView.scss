@@ -16,6 +16,7 @@
 .delivery-block p { margin: 5px 0; color: #74827d; font-size: 13px; }
 .order-card > footer { display: flex; align-items: center; justify-content: flex-end; gap: 18px; padding: 14px 20px; border-top: 1px solid #edf1ef; color: #7c8984; font-size: 13px; }
 .order-card > footer strong { color: #df5238; font-size: 18px; }
+.order-pagination { justify-content: center; margin-top: 24px; }
 @media (max-width: 720px) {
   .order-page { padding: 14px 0 24px; }
   .order-heading { align-items: stretch; flex-direction: column; padding: 18px 16px; }
