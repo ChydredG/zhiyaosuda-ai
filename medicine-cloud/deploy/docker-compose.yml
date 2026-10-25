@@ -1,0 +1,372 @@
+x-java-environment: &java-environment
+  TZ: Asia/Shanghai
+  JAVA_TOOL_OPTIONS: ${MEDICINE_JAVA_TOOL_OPTIONS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -Djava.security.egd=file:/dev/./urandom}
+  MEDICINE_MYSQL_HOST: mysql
+  MEDICINE_MYSQL_PORT: "3306"
+  MEDICINE_MYSQL_USERNAME: ${MEDICINE_MYSQL_USERNAME:-root}
+  MEDICINE_MYSQL_PASSWORD: ${MEDICINE_MYSQL_PASSWORD:-medicine_dev_password}
+  MEDICINE_REDIS_HOST: redis
+  MEDICINE_REDIS_PORT: "6379"
+  MEDICINE_REDIS_PASSWORD: ${MEDICINE_REDIS_PASSWORD:-}
+  MEDICINE_RABBITMQ_HOST: rabbitmq
+  MEDICINE_RABBITMQ_PORT: "5672"
+  MEDICINE_RABBITMQ_USERNAME: ${MEDICINE_RABBITMQ_USERNAME:-medicine}
+  MEDICINE_RABBITMQ_PASSWORD: ${MEDICINE_RABBITMQ_PASSWORD:-medicine_dev_password}
+  NACOS_ENABLED: "true"
+  NACOS_SERVER_ADDR: nacos:8848
+  NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+  NACOS_PASSWORD: ${NACOS_PASSWORD:-nacos}
+  MEDICINE_GATEWAY_TOKEN: ${MEDICINE_GATEWAY_TOKEN:-replace-gateway-token}
+  MEDICINE_AI_SERVICE_TOKEN: ${MEDICINE_AI_SERVICE_TOKEN:-replace-internal-token}
+  MEDICINE_SMS_MOCK_ENABLED: ${MEDICINE_SMS_MOCK_ENABLED:-true}
+  MEDICINE_ZIPKIN_BASE_URL: http://zipkin:9411
+  MEDICINE_TRACE_SAMPLE_RATE: ${MEDICINE_TRACE_SAMPLE_RATE:-1.0}
+  MEDICINE_FEIGN_CONNECT_TIMEOUT_MS: ${MEDICINE_FEIGN_CONNECT_TIMEOUT_MS:-2000}
+  MEDICINE_FEIGN_READ_TIMEOUT_MS: ${MEDICINE_FEIGN_READ_TIMEOUT_MS:-5000}
+
+x-java-service: &java-service
+  profiles: ["apps"]
+  restart: unless-stopped
+  init: true
+  read_only: true
+  mem_limit: ${MEDICINE_SERVICE_MEMORY_LIMIT:-768m}
+  cpus: ${MEDICINE_SERVICE_CPU_LIMIT:-1.0}
+  pids_limit: ${MEDICINE_SERVICE_PIDS_LIMIT:-256}
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: ${MEDICINE_SERVICE_LOG_MAX_SIZE:-10m}
+      max-file: ${MEDICINE_SERVICE_LOG_MAX_FILES:-3}
+  stop_grace_period: 30s
+  environment: *java-environment
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    nacos:
+      condition: service_healthy
+    zipkin:
+      condition: service_healthy
+
+services:
+  mysql:
+    image: mysql:8.0.36
+    container_name: medicine-cloud-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MEDICINE_MYSQL_PASSWORD:-medicine_dev_password}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "${MEDICINE_MYSQL_PORT:-3307}:3306"
+    volumes:
+      - medicine-cloud-mysql-data:/var/lib/mysql
+      - ./mysql/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.2.5-alpine
+    container_name: medicine-cloud-redis
+    restart: unless-stopped
+    ports:
+      - "${MEDICINE_REDIS_PORT:-6380}:6379"
+    volumes:
+      - medicine-cloud-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:3.12.14-management-alpine
+    container_name: medicine-cloud-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${MEDICINE_RABBITMQ_USERNAME:-medicine}
+      RABBITMQ_DEFAULT_PASS: ${MEDICINE_RABBITMQ_PASSWORD:-medicine_dev_password}
+    ports:
+      - "${MEDICINE_RABBITMQ_PORT:-5673}:5672"
+      - "${MEDICINE_RABBITMQ_MANAGEMENT_PORT:-15673}:15672"
+    volumes:
+      - medicine-cloud-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: medicine-cloud-nacos
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "false"
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "9849:9849"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: medicine-cloud-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "${MEDICINE_PROMETHEUS_PORT:-9090}:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - medicine-cloud-prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: medicine-cloud-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${MEDICINE_GRAFANA_USERNAME:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${MEDICINE_GRAFANA_PASSWORD:-medicine_dev_password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "${MEDICINE_GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - medicine-cloud-grafana-data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  zipkin:
+    image: openzipkin/zipkin:2.24.3
+    container_name: medicine-cloud-zipkin
+    restart: unless-stopped
+    ports:
+      - "${MEDICINE_ZIPKIN_PORT:-9411}:9411"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9411/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  medicine-account-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-account-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-account-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-account-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    ports:
+      - "${MEDICINE_ACCOUNT_PORT:-9101}:9101"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9101"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-catalog-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-catalog-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-catalog-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-catalog-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    ports:
+      - "${MEDICINE_CATALOG_PORT:-9102}:9102"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9102"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-inventory-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-inventory-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-inventory-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-inventory-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    environment:
+      <<: *java-environment
+      MEDICINE_INVENTORY_RESERVATION_TTL_MINUTES: ${MEDICINE_INVENTORY_RESERVATION_TTL_MINUTES:-15}
+      MEDICINE_INVENTORY_EXPIRE_BATCH_SIZE: ${MEDICINE_INVENTORY_EXPIRE_BATCH_SIZE:-100}
+      MEDICINE_INVENTORY_EXPIRE_INITIAL_DELAY_MS: ${MEDICINE_INVENTORY_EXPIRE_INITIAL_DELAY_MS:-10000}
+      MEDICINE_INVENTORY_EXPIRE_FIXED_DELAY_MS: ${MEDICINE_INVENTORY_EXPIRE_FIXED_DELAY_MS:-30000}
+    ports:
+      - "${MEDICINE_INVENTORY_PORT:-9103}:9103"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9103"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-order-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-order-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-order-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-order-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    environment:
+      <<: *java-environment
+      MEDICINE_OUTBOX_BATCH_SIZE: ${MEDICINE_OUTBOX_BATCH_SIZE:-50}
+      MEDICINE_OUTBOX_MAX_RETRIES: ${MEDICINE_OUTBOX_MAX_RETRIES:-8}
+      MEDICINE_OUTBOX_FIXED_DELAY_MS: ${MEDICINE_OUTBOX_FIXED_DELAY_MS:-1000}
+      MEDICINE_OUTBOX_CONFIRM_TIMEOUT_MS: ${MEDICINE_OUTBOX_CONFIRM_TIMEOUT_MS:-5000}
+      MEDICINE_RECONCILIATION_BATCH_SIZE: ${MEDICINE_RECONCILIATION_BATCH_SIZE:-50}
+      MEDICINE_RECONCILIATION_INITIAL_DELAY_MS: ${MEDICINE_RECONCILIATION_INITIAL_DELAY_MS:-15000}
+      MEDICINE_RECONCILIATION_FIXED_DELAY_MS: ${MEDICINE_RECONCILIATION_FIXED_DELAY_MS:-30000}
+    ports:
+      - "${MEDICINE_ORDER_PORT:-9104}:9104"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9104"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-delivery-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-delivery-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-delivery-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-delivery-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    ports:
+      - "${MEDICINE_DELIVERY_PORT:-9105}:9105"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9105"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-ai-chat-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-ai-chat-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-ai-chat-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-ai-chat-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    environment:
+      <<: *java-environment
+      MEDICINE_AI_BASE_URL: ${MEDICINE_AI_CONTAINER_BASE_URL:-http://host.docker.internal:8090/internal/agent/runs}
+      MEDICINE_AI_READ_TIMEOUT_MS: ${MEDICINE_AI_READ_TIMEOUT_MS:-60000}
+    ports:
+      - "${MEDICINE_AI_CHAT_PORT:-9106}:9106"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9106"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-dashboard-service:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-dashboard-service:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-dashboard-service
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-dashboard-service
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    ports:
+      - "${MEDICINE_DASHBOARD_PORT:-9107}:9107"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9107"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+  medicine-cloud-gateway:
+    <<: *java-service
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-cloud-gateway:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-cloud-gateway
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        SERVICE: medicine-cloud-gateway
+        JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
+    environment:
+      <<: *java-environment
+      MEDICINE_GATEWAY_RATE_PER_SECOND: ${MEDICINE_GATEWAY_RATE_PER_SECOND:-50}
+      MEDICINE_GATEWAY_BURST_CAPACITY: ${MEDICINE_GATEWAY_BURST_CAPACITY:-100}
+      MEDICINE_AUTH_RATE_PER_SECOND: ${MEDICINE_AUTH_RATE_PER_SECOND:-10}
+      MEDICINE_AUTH_BURST_CAPACITY: ${MEDICINE_AUTH_BURST_CAPACITY:-20}
+      MEDICINE_AI_RATE_PER_SECOND: ${MEDICINE_AI_RATE_PER_SECOND:-2}
+      MEDICINE_AI_BURST_CAPACITY: ${MEDICINE_AI_BURST_CAPACITY:-4}
+    ports:
+      - "${MEDICINE_GATEWAY_PORT:-9000}:9000"
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh", "9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+
+volumes:
+  medicine-cloud-mysql-data:
+  medicine-cloud-redis-data:
+  medicine-cloud-rabbitmq-data:
+  medicine-cloud-prometheus-data:
+  medicine-cloud-grafana-data:

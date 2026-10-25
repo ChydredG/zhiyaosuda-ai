@@ -6,7 +6,7 @@ module.exports = defineConfig({
     port: 8082,
     proxy: {
       '/api': {
-        target: process.env.VUE_APP_API_TARGET || 'http://127.0.0.1:8080',
+        target: process.env.VUE_APP_API_TARGET || 'http://127.0.0.1:9000',
         changeOrigin: true
       }
     }

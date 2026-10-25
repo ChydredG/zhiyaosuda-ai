@@ -1,0 +1,10 @@
+.git
+.idea
+.vscode
+.env
+runtime
+**/target
+**/*.log
+deploy/mysql/*.dump
+deploy/mysql/*.sql.gz
+

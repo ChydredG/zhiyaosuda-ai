@@ -1,0 +1,33 @@
+server.port: ${MEDICINE_CATALOG_PORT:9102}
+spring:
+  application.name: medicine-catalog-service
+  datasource:
+    url: jdbc:mysql://${MEDICINE_MYSQL_HOST:127.0.0.1}:${MEDICINE_MYSQL_PORT:3307}/medicine_catalog?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MEDICINE_MYSQL_USERNAME:root}
+    password: ${MEDICINE_MYSQL_PASSWORD:medicine_dev_password}
+  cloud.nacos.discovery:
+    enabled: ${NACOS_ENABLED:true}
+    server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+management.endpoints.web.exposure.include: health,info,prometheus,metrics
+management.metrics.tags.application: ${spring.application.name}
+spring.zipkin.base-url: ${MEDICINE_ZIPKIN_BASE_URL:http://127.0.0.1:9411}
+spring.sleuth.sampler.probability: ${MEDICINE_TRACE_SAMPLE_RATE:1.0}
+logging.pattern.level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-},%X{requestId:-}]"
+feign:
+  circuitbreaker.enabled: true
+  client.config.default:
+    connectTimeout: ${MEDICINE_FEIGN_CONNECT_TIMEOUT_MS:2000}
+    readTimeout: ${MEDICINE_FEIGN_READ_TIMEOUT_MS:5000}
+resilience4j.circuitbreaker.configs.default:
+  slidingWindowSize: 20
+  minimumNumberOfCalls: 5
+  failureRateThreshold: 50
+  waitDurationInOpenState: 10s
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+medicine:
+  gateway-token: ${MEDICINE_GATEWAY_TOKEN:replace-gateway-token}
+  internal-token: ${MEDICINE_AI_SERVICE_TOKEN:replace-internal-token}

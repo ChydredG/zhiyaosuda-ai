@@ -5,6 +5,7 @@
 - `medicine-common`：统一结果、上下文、异常和公共工具。
 - `medicine-pojo`：Entity、DTO、Query、VO。
 - `medicine-server`：Java 8 + Spring Boot 2.7.3 主后端。
+- `medicine-cloud`：在单体旁新增的独立微服务后端，包含网关、7 个业务服务、公共模块、契约、部署与迁移脚本；不覆盖单体。
 - `medicine-admin-vue3`：Vue 3 + JavaScript + Vue CLI 的管理端 PC 网页。
 - `medicine-user-vue3`：Vue 3 + JavaScript + Vue CLI 的用户端响应式网页。
 - `medicine-rider-vue3`：Vue 3 + JavaScript + Vue CLI 的骑手端，移动优先并兼容 PC。
@@ -79,6 +80,26 @@ $env:SPRING_PROFILES_ACTIVE='dev'
 java -jar medicine-server/target/medicine-server-1.0.0-SNAPSHOT.jar
 ```
 
+## 微服务后端
+
+微服务版入口见 [medicine-cloud/README.md](medicine-cloud/README.md)，完整拆分边界、数据库
+归属、调用流程、单体数据迁移和回滚方案见
+[微服务拆分实施说明](docs/15-微服务拆分实施说明.md)。微服务网关默认端口为 `9000`，
+单体仍使用 `8080`，两套工程可以独立编译。
+
+微服务版六个有状态服务已经使用 MyBatis-Plus，并按服务隔离 Entity、Mapper 与 View；
+业务 Service 不再以 `JdbcTemplate + Map` 操作数据库。改造范围和后续联调项见
+[微服务 MyBatis-Plus 持久化改造说明](docs/16-微服务MyBatis-Plus持久化改造说明.md)。
+
+阶段四、五已经补齐订单 Transactional Outbox、RabbitMQ 消费幂等/重试/DLQ、库存预占
+超时释放、异常订单对账，以及网关限流、Feign 熔断、请求 ID、Prometheus/Grafana 和
+Zipkin。本次实现与验收记录见
+[微服务阶段四与阶段五实施说明](docs/18-微服务阶段四与阶段五实施说明.md)。
+
+阶段七已经将网关和 7 个业务服务接入 Docker Compose `apps` Profile，同时保留本地 JAR
+调试模式。镜像构建、容器网络、安全约束、资源限制和验收记录见
+[微服务阶段七业务服务容器化说明](docs/19-微服务阶段七业务服务容器化说明.md)。
+
 ## 前端
 
 分别进入 `medicine-admin-vue3`、`medicine-user-vue3` 和 `medicine-rider-vue3` 执行：
@@ -88,4 +109,5 @@ npm install
 npm run serve
 ```
 
-管理端默认端口 `8081`，用户端 `8082`，骑手端 `8083`；开发代理均指向 Java 后端 `8080`。
+管理端默认端口 `8081`，用户端 `8082`，骑手端 `8083`；当前开发代理均指向微服务网关
+`9000`。如需回退单体，再将代理目标切回 `8080`。

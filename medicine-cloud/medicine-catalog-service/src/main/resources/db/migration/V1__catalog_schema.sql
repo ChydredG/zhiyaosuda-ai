@@ -1,0 +1,51 @@
+CREATE TABLE IF NOT EXISTS drug_category (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    parent_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    name VARCHAR(50) NOT NULL, code VARCHAR(50) NOT NULL,
+    icon_url VARCHAR(500), description VARCHAR(255), sort INT NOT NULL DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1,
+    create_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    update_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY(id), UNIQUE KEY uk_category_code(code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS drug_spu (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    spu_code VARCHAR(50) NOT NULL, generic_name VARCHAR(100) NOT NULL, trade_name VARCHAR(100),
+    brand_name VARCHAR(100), approval_number VARCHAR(100) NOT NULL, manufacturer VARCHAR(200) NOT NULL,
+    otc_type VARCHAR(20) NOT NULL DEFAULT 'OTC_B', dosage_form VARCHAR(50), active_ingredients JSON,
+    indications TEXT, contraindications TEXT, dosage TEXT, adverse_reactions TEXT, interactions TEXT,
+    precautions TEXT, special_populations TEXT, instruction_full_text LONGTEXT,
+    storage_condition VARCHAR(255), search_keywords VARCHAR(500), status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    sort INT NOT NULL DEFAULT 0, sales_count BIGINT NOT NULL DEFAULT 0,
+    create_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    update_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    deleted TINYINT NOT NULL DEFAULT 0, version INT NOT NULL DEFAULT 0,
+    PRIMARY KEY(id), UNIQUE KEY uk_spu_code(spu_code), UNIQUE KEY uk_spu_approval(approval_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS drug_category_relation (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, spu_id BIGINT UNSIGNED NOT NULL, category_id BIGINT UNSIGNED NOT NULL,
+    create_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY(id),
+    UNIQUE KEY uk_spu_category(spu_id,category_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS drug_sku_base (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, spu_id BIGINT UNSIGNED NOT NULL,
+    sku_code VARCHAR(50) NOT NULL, barcode VARCHAR(50), specification VARCHAR(200) NOT NULL,
+    package_unit VARCHAR(20) NOT NULL, sale_price DECIMAL(10,2) NOT NULL, market_price DECIMAL(10,2),
+    min_purchase_quantity INT NOT NULL DEFAULT 1, max_purchase_quantity INT NOT NULL DEFAULT 99,
+    status TINYINT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0,
+    create_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    update_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    deleted TINYINT NOT NULL DEFAULT 0, version INT NOT NULL DEFAULT 0,
+    PRIMARY KEY(id), UNIQUE KEY uk_sku_code(sku_code), KEY idx_sku_spu(spu_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS drug_image (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, spu_id BIGINT UNSIGNED NOT NULL, sku_id BIGINT UNSIGNED,
+    image_data LONGBLOB NOT NULL, content_type VARCHAR(100) NOT NULL, original_name VARCHAR(255),
+    file_size BIGINT NOT NULL, image_type VARCHAR(20) NOT NULL DEFAULT 'DETAIL', sort INT NOT NULL DEFAULT 0,
+    create_time DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY(id), KEY idx_image_spu(spu_id,image_type,sort)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
