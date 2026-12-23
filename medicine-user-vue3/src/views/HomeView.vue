@@ -93,15 +93,41 @@
     </div>
 
     <transition name="chat-panel">
-      <div v-if="chatOpen" class="ai-chat-layer" @click.self="chatOpen = false">
+      <div v-if="chatOpen" class="ai-chat-layer" @click.self="closeAiChat">
       <section class="ai-chat-card">
         <header>
           <div class="ai-avatar">AI</div>
-          <div><strong>智药助手</strong><span>帮你整理需求并筛选 OTC 药品</span></div>
-          <button type="button" aria-label="关闭聊天框" @click="chatOpen = false">×</button>
+          <div class="chat-title-copy">
+            <strong>智药助手</strong>
+            <span class="chat-heading-subtitle">帮你整理需求并筛选 OTC 药品</span>
+            <span class="chat-current-conversation">{{ currentConversationTitle }}</span>
+          </div>
+          <button
+            type="button"
+            class="chat-conversation-toggle"
+            aria-controls="chat-conversation-panel"
+            :aria-expanded="conversationPanelOpen"
+            @click="toggleConversationPanel"
+          >
+            <span aria-hidden="true">☰</span>
+            会话
+          </button>
+          <button type="button" class="chat-close-button" aria-label="关闭聊天框" @click="closeAiChat">×</button>
         </header>
         <div class="chat-workspace">
-          <aside v-loading="conversationLoading" class="chat-sidebar">
+          <button
+            v-if="conversationPanelOpen"
+            type="button"
+            class="chat-sidebar-backdrop"
+            aria-label="关闭会话列表"
+            @click="conversationPanelOpen = false"
+          ></button>
+          <aside
+            id="chat-conversation-panel"
+            v-loading="conversationLoading"
+            class="chat-sidebar"
+            :class="{ open: conversationPanelOpen }"
+          >
             <button
               type="button"
               class="new-conversation-button"
@@ -118,7 +144,7 @@
                 type="button"
                 class="chat-conversation-item"
                 :class="{ active: conversation.id === currentConversationId }"
-                :disabled="chatSending || chatLoading"
+                :disabled="cancelling || chatLoading"
                 @click="changeConversation(conversation.id)"
               >
                 <span>{{ conversation.title || '新对话' }}</span>
@@ -130,17 +156,25 @@
             </div>
           </aside>
           <div class="chat-main">
+            <reception-panel v-if="currentConversationId || (!chatLoading && !conversationLoading && !chatSending)"
+              :key="currentConversationId || 0" ref="reception" :conversation="currentConversationId || 0"
+              @change="receptionChanged" @start="startService" />
             <div ref="chatMessagesRef" v-loading="chatLoading" class="chat-messages">
               <div
                 v-for="message in messages"
                 :key="message.id || message.localId"
                 class="chat-message"
-                :class="[message.role, { error: message.error }]"
+                :class="[message.role, { error: message.error, streaming: message.streaming }]"
               >
-                <div v-if="message.role === 'assistant'" class="chat-message-content" v-html="messageHtml(message)"></div>
+                <figure v-if="message.citation" class="chat-citation">
+                  <strong>{{ message.citation.title }}</strong>
+                  <blockquote>{{ message.citation.text }}</blockquote>
+                  <figcaption>来源 · {{ message.citation.source }} · 版本 {{ message.citation.revision }}</figcaption>
+                </figure>
+                <div v-else-if="message.role === 'assistant'" class="chat-message-content" v-html="messageHtml(message)"></div>
                 <div v-else class="chat-message-content">{{ message.content }}</div>
                 <button
-                  v-if="message.error && message.retryable"
+                  v-if="!paused && message.error && message.retryable"
                   type="button"
                   class="chat-retry-button"
                   :disabled="chatSending"
@@ -148,6 +182,39 @@
                 >
                   重新尝试
                 </button>
+                <div v-for="(question, index) in message.missingQuestions" :key="index" class="chat-message-content">
+                  {{ question }}
+                </div>
+                <div v-if="message.serviceAction" v-entry-visible="displayedRole(message.serviceAction)" class="chat-service">
+                  <template v-if="message.serviceAction.kind === 'CHOOSE'">
+                    <button
+                      v-for="label in message.serviceAction.labels"
+                      :key="label"
+                      type="button"
+                      :disabled="chatSending || chatLoading"
+                      @click="chooseService(label)"
+                    >{{ label }}</button>
+                  </template>
+                  <router-link v-else-if="message.serviceAction.kind === 'NAVIGATE'" :to="message.serviceAction.to">
+                    {{ message.serviceAction.label }}
+                  </router-link>
+                  <template v-else-if="message.serviceAction.href">
+                    <a :href="message.serviceAction.href" target="_blank" rel="noopener noreferrer">
+                      打开{{ message.serviceAction.label }}入口 ↗
+                    </a>
+                    <small>将在新页面打开，不会自动发送聊天记录。</small>
+                  </template>
+                  <small v-else-if="message.serviceAction.label === '医师' || !channels.includes(message.serviceAction.label === '药师' ? 'PHARMACIST' : 'SUPPORT')">
+                    {{ message.serviceAction.label }}入口暂未开通
+                  </small>
+                  <button v-if="message.serviceAction.kind === 'CONTACT' && message.serviceAction.label !== '医师' &&
+                    channels.includes(message.serviceAction.label === '药师' ? 'PHARMACIST' : 'SUPPORT') && !paused"
+                    type="button" @click="reception?.choose(message.serviceAction.label === '药师' ? 'PHARMACIST' : 'SUPPORT')">
+                    申请{{ message.serviceAction.label }}接待
+                  </button>
+                  <button v-if="orderRead && (message.serviceAction.to === '/orders' || message.serviceAction.label === '平台客服')"
+                    type="button" @click="reception?.orders()">选择本人订单</button>
+                </div>
                 <div v-if="message.recommendations?.length" class="chat-recommendations">
                   <ai-drug-recommendation-card
                     v-for="item in message.recommendations"
@@ -157,16 +224,34 @@
                   />
                 </div>
               </div>
-              <div v-if="chatSending" class="chat-message assistant pending">正在分析并查询平台药品…</div>
+              <div v-if="pendingTasks.length" class="chat-tasks" aria-label="待处理事项">
+                <strong>还有这些事项</strong>
+                <div v-for="task in pendingTasks" :key="task.id" class="chat-task">
+                  <span>{{ task.label }}</span>
+                  <button type="button" :aria-label="'继续' + task.label" :disabled="chatSending || chatLoading"
+                    @click="handleTask(task, true)">继续</button>
+                  <button type="button" :aria-label="'放弃' + task.label" :disabled="chatSending || chatLoading"
+                    @click="handleTask(task, false)">放弃</button>
+                </div>
+              </div>
+              <div v-if="chatSending && chatStreamingStatus" class="chat-message assistant pending" role="status">
+                {{ chatStreamingStatus }}
+                <button v-if="canCancel" type="button" class="chat-cancel" :disabled="cancelling"
+                  @click="cancelRound">取消本次请求</button>
+              </div>
             </div>
             <div class="chat-notice">AI 建议仅供参考，不能替代医生或药师。</div>
-            <div class="chat-composer">
+            <div v-if="!paused" class="chat-composer">
               <el-input
+                ref="chatInputRef"
                 v-model="chatInput"
+                type="textarea"
+                resize="none"
+                :autosize="{ minRows: 1, maxRows: 4 }"
                 maxlength="2000"
                 :disabled="chatSending || chatLoading || conversationLoading"
                 placeholder="描述你的症状或用药需求…"
-                @keyup.enter.exact="sendMessage"
+                @keydown="handleChatKeydown"
               />
               <el-button type="primary" circle :disabled="chatLoading || conversationLoading" :loading="chatSending" aria-label="发送消息" @click="sendMessage">➤</el-button>
             </div>

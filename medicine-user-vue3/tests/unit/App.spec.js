@@ -28,5 +28,7 @@ describe('user App', () => {
     })
 
     expect(wrapper.text()).toContain('智药速达')
+    expect(wrapper.find('.mobile-tabbar').text()).not.toContain('问药')
+    expect(wrapper.findAll('.mobile-tabbar > *')).toHaveLength(3)
   })
 })

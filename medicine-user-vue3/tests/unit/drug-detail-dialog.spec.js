@@ -69,6 +69,16 @@ describe('DrugDetailDialog', () => {
     expect(catalogApi.drugDetail).toHaveBeenCalledWith(10)
     expect(wrapper.vm.selectedSku.id).toBe(102)
     expect(wrapper.vm.purchaseLimit).toBe(2)
+    await wrapper.setProps({ initialSkuId: 999 })
+    await flushPromises()
+    expect(wrapper.vm.invalidRecommendation).toBe(true)
+    expect(wrapper.vm.selectedSku).toBeNull()
+    expect(wrapper.vm.canPurchase).toBe(false)
+    const cart = useCartStore()
+    cart.add = jest.fn()
+    useSessionStore().setSession({ token: 'test-token', user: { id: 7 } })
+    await wrapper.vm.addToCart()
+    expect(cart.add).not.toHaveBeenCalled()
   })
 
   it('adds the selected quantity to the cart', async () => {

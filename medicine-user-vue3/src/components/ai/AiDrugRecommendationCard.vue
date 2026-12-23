@@ -1,5 +1,5 @@
 <template>
-  <button type="button" class="ai-drug-card" :aria-label="`查看${drugName}详情`" @click="$emit('select', recommendation)">
+  <button type="button" class="ai-drug-card" :aria-label="`查看${drugName}详情`" :disabled="!selectedSku" @click="selectedSku && $emit('select', recommendation)">
     <div class="ai-drug-image">
       <el-image v-if="coverImage" :src="coverImage" fit="contain">
         <template #error><span>药</span></template>
@@ -11,8 +11,9 @@
       <small v-if="selectedSku">
         {{ selectedSku.specification }} · ￥{{ money(selectedSku.salePrice) }}
       </small>
-      <small v-else-if="failed">点击查看药品详情</small>
-      <p v-if="recommendation.reason">{{ recommendation.reason }}</p>
+      <small v-else-if="failed">暂时无法核对商品，请稍后重新查询</small>
+      <small v-else-if="!loading">原规格已失效或不可售，请重新查询</small>
+      <p v-if="selectedSku && recommendation.reason">{{ recommendation.reason }}</p>
     </div>
     <span class="ai-drug-arrow" aria-hidden="true">›</span>
   </button>

@@ -13,7 +13,8 @@
     <div v-loading="loading" class="dialog-detail-body">
       <el-empty v-if="!loading && !drug" description="药品不存在或已下架" />
 
-      <template v-if="drug">
+      <el-empty v-else-if="invalidRecommendation" description="原规格已失效或不可售，请重新查询" />
+      <template v-else-if="drug">
         <section class="dialog-detail-hero">
           <div class="dialog-gallery">
             <div class="dialog-main-image">

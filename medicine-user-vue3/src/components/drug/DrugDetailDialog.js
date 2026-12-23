@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { verifiedSku } from '@/components/ai/verifiedSku'
 import { ElMessage } from 'element-plus'
 import { catalogApi } from '@/api/catalog'
 import { useCartStore } from '@/stores/cart'
@@ -22,6 +23,8 @@ export default {
     const quantity = ref(1)
     let requestSequence = 0
 
+    const invalidRecommendation = computed(() => props.initialSkuId != null && !!drug.value &&
+      !verifiedSku(drug.value, props.spuId, props.initialSkuId))
     const selectedSku = computed(() => (drug.value?.skus || []).find(sku => Number(sku.id) === Number(selectedSkuId.value)) || null)
     const visibleImages = computed(() => {
       if (!drug.value) return []
@@ -31,7 +34,7 @@ export default {
     const purchaseMinimum = computed(() => skuPurchaseMinimum(selectedSku.value))
     const purchaseLimit = computed(() => skuPurchaseLimit(selectedSku.value))
     const canPurchase = computed(() => Boolean(
-      selectedSku.value?.inStock && Number(selectedSku.value.availableStock) >= purchaseMinimum.value
+      !invalidRecommendation.value && selectedSku.value?.inStock && Number(selectedSku.value.availableStock) >= purchaseMinimum.value
     ))
     const ingredientText = computed(() => normalizeIngredients(drug.value?.spu?.activeIngredients).join('、') || '请查看药品说明书')
     const instructionSections = computed(() => {
@@ -49,7 +52,7 @@ export default {
     })
 
     watch(
-      () => [props.modelValue, props.spuId],
+      () => [props.modelValue, props.spuId, props.initialSkuId],
       ([open, spuId]) => {
         if (open && spuId) loadDetail(spuId)
       },
@@ -59,14 +62,16 @@ export default {
     async function loadDetail(spuId) {
       const sequence = ++requestSequence
       loading.value = true
+      selectedSkuId.value = null
       drug.value = null
       try {
         const detail = await catalogApi.drugDetail(spuId)
         if (sequence !== requestSequence) return
         drug.value = detail
         const skus = detail?.skus || []
-        const recommended = skus.find(sku => Number(sku.id) === Number(props.initialSkuId))
-        const preferred = recommended || skus.find(sku => sku.inStock) || skus[0]
+        const preferred = props.initialSkuId != null
+          ? verifiedSku(detail, spuId, props.initialSkuId)
+          : skus.find(sku => sku.inStock) || skus[0]
         selectedSkuId.value = preferred?.id || null
         quantity.value = skuPurchaseMinimum(preferred)
         syncCurrentImage()
@@ -81,6 +86,7 @@ export default {
     }
 
     function selectSku(sku) {
+      if (invalidRecommendation.value) return
       selectedSkuId.value = sku.id
       quantity.value = Math.max(
         skuPurchaseMinimum(sku),
@@ -147,7 +153,7 @@ export default {
     }
 
     return {
-      addToCart, canPurchase, currentImage, drug, ingredientText, instructionSections, loading, money,
+      addToCart, canPurchase, invalidRecommendation, currentImage, drug, ingredientText, instructionSections, loading, money,
       purchaseLimit, purchaseMinimum, quantity, resetDialog, selectedSku, selectedSkuId, selectSku,
       visibleImages, visibleImageUrls
     }

@@ -52,10 +52,6 @@
         <span class="tab-icon" aria-hidden="true">⌂</span>
         <small>首页</small>
       </router-link>
-      <router-link to="/agent">
-        <span class="tab-icon ai-icon" aria-hidden="true">AI</span>
-        <small>问药</small>
-      </router-link>
       <button type="button" :class="{ active: isCartRoute }" @click="openProtectedModule('购物车', '/cart')">
         <span v-if="cart.kindCount" class="cart-badge">{{ cart.kindCount > 99 ? '99+' : cart.kindCount }}</span>
         <span class="tab-icon" aria-hidden="true">▣</span>

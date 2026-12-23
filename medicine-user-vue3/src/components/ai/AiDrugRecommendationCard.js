@@ -1,19 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { catalogApi } from '@/api/catalog'
-
-const detailCache = new Map()
-
-function cachedDrugDetail(spuId) {
-  const key = String(spuId)
-  if (!detailCache.has(key)) {
-    const request = catalogApi.drugDetail(spuId).catch(error => {
-      detailCache.delete(key)
-      throw error
-    })
-    detailCache.set(key, request)
-  }
-  return detailCache.get(key)
-}
+import { verifiedSku } from './verifiedSku'
 
 export default {
   name: 'AiDrugRecommendationCard',
@@ -27,32 +14,31 @@ export default {
     const detail = ref(null)
     let requestSequence = 0
 
-    const selectedSku = computed(() => {
-      const skus = detail.value?.skus || []
-      return skus.find(sku => Number(sku.id) === Number(props.recommendation.skuId)) ||
-        skus.find(sku => sku.inStock) || skus[0] || null
-    })
+    const selectedSku = computed(() => verifiedSku(
+      detail.value, props.recommendation.spuId, props.recommendation.skuId
+    ))
     const drugName = computed(() => detail.value?.spu?.tradeName || detail.value?.spu?.genericName || (loading.value ? '正在加载药品…' : '推荐药品'))
     const coverImage = computed(() => {
       const images = detail.value?.images || []
       const skuMain = images.find(image => Number(image.skuId) === Number(selectedSku.value?.id) && image.imageType === 'MAIN')
       const spuMain = images.find(image => !image.skuId && image.imageType === 'MAIN')
-      return (skuMain || spuMain || images[0])?.contentUrl || ''
+      return selectedSku.value ? (skuMain || spuMain)?.contentUrl || '' : ''
     })
 
     watch(
-      () => props.recommendation.spuId,
-      spuId => loadDetail(spuId),
+      () => [props.recommendation.spuId, props.recommendation.skuId],
+      ([spuId]) => loadDetail(spuId),
       { immediate: true }
     )
 
     async function loadDetail(spuId) {
-      if (!spuId) return
       const sequence = ++requestSequence
+      detail.value = null
+      if (!spuId) return
       loading.value = true
       failed.value = false
       try {
-        const result = await cachedDrugDetail(spuId)
+        const result = await catalogApi.drugDetail(spuId)
         if (sequence === requestSequence) detail.value = result
       } catch {
         if (sequence === requestSequence) failed.value = true

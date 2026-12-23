@@ -9,6 +9,7 @@
         <el-menu-item index="/orders">订单管理</el-menu-item>
         <el-menu-item index="/inventory">库存管理</el-menu-item>
         <el-menu-item index="/riders">骑手管理</el-menu-item>
+        <el-menu-item index="/reception">人工接待</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>

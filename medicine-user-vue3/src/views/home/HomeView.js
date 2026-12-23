@@ -3,6 +3,8 @@ import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { catalogApi } from '@/api/catalog'
 import AiDrugRecommendationCard from '@/components/ai/AiDrugRecommendationCard.vue'
+import ReceptionPanel from '@/components/ai/ReceptionPanel.vue'
+import { entryVisible } from '@/components/ai/entryVisible'
 import DrugDetailDialog from '@/components/drug/DrugDetailDialog.vue'
 import { useAiChatStore } from '@/stores/ai'
 import { useSessionStore } from '@/stores/session'
@@ -10,7 +12,8 @@ import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'HomeView',
-  components: { AiDrugRecommendationCard, DrugDetailDialog },
+  directives: { entryVisible },
+  components: { AiDrugRecommendationCard, DrugDetailDialog, ReceptionPanel },
   setup() {
     const session = useSessionStore()
     const aiChat = useAiChatStore()
@@ -27,7 +30,9 @@ export default {
     const selectedCategoryId = ref(null)
     const expandedCategoryIds = ref(new Set())
     const chatOpen = ref(false)
+    const conversationPanelOpen = ref(false)
     const chatInput = ref('')
+    const chatInputRef = ref(null)
     const chatMessagesRef = ref(null)
     const detailDialogOpen = ref(false)
     const detailSpuId = ref(null)
@@ -41,9 +46,46 @@ export default {
     const messages = computed(() => aiChat.messages)
     const chatConversations = computed(() => aiChat.conversations)
     const currentConversationId = computed(() => aiChat.conversationId)
+    const reception = ref(null)
+    const paused = ref(false)
+    const channels = ref([])
+    function displayedRole(action) {
+      if (action?.kind !== 'CONTACT') return null
+      const role = { 平台客服: 'SUPPORT', 药师: 'PHARMACIST', 医师: 'CLINICIAN' }[action.label]
+      return action.href || (!paused.value && channels.value.includes(role)) ? role : null
+    }
+    const orderRead = ref(false)
+    function receptionChanged(state) {
+      paused.value = ['HUMAN_SERVING', 'COMPLETED'].includes(state.ticket?.state)
+      if (paused.value) aiChat.pendingTasks = []
+      channels.value = state.channels || []
+      orderRead.value = state.orderRead === true
+    }
+    watch([currentConversationId, chatOpen], () => receptionChanged({}), { flush: 'sync' })
+    const currentConversationTitle = computed(() => {
+      if (!currentConversationId.value) return '新对话'
+      const conversation = chatConversations.value.find(item => item.id === currentConversationId.value)
+      return conversation?.title || `会话 #${currentConversationId.value}`
+    })
     const chatLoading = computed(() => aiChat.loadingHistory)
-    const conversationLoading = computed(() => aiChat.loadingConversations)
+    const openingService = ref(false)
+    const conversationLoading = computed(() => aiChat.loadingConversations || openingService.value)
+    async function startService() {
+      if (aiChat.sending || aiChat.loadingHistory || conversationLoading.value) return
+      openingService.value = true
+      try {
+        await aiChat.ensureConversation(session.user.id)
+      } catch (error) {
+        ElMessage.error(error.message || '服务会话创建失败，请重试')
+      } finally {
+        openingService.value = false
+      }
+    }
     const chatSending = computed(() => aiChat.sending)
+    const chatStreamingStatus = computed(() => aiChat.streamingStatus)
+    const pendingTasks = computed(() => aiChat.pendingTasks)
+    const canCancel = computed(() => aiChat.activeRound?.version && !aiChat.activeRound.received)
+    const cancelling = computed(() => aiChat.cancelling)
 
     const categoryRows = computed(() => {
       const sorted = [...activeCategories.value].sort((a, b) => a.sort - b.sort || a.id - b.id)
@@ -79,7 +121,11 @@ export default {
         await router.replace({ path: '/', query: { ...route.query, ai: undefined } })
       }
     })
-    onBeforeUnmount(() => window.clearTimeout(searchTimer))
+    onBeforeUnmount(() => {
+      window.clearTimeout(searchTimer)
+      document.documentElement.classList.remove('ai-chat-open')
+      document.body.classList.remove('ai-chat-open')
+    })
 
     watch(keyword, () => {
       window.clearTimeout(searchTimer)
@@ -93,11 +139,18 @@ export default {
       // 登录用户发生变化时，立即清空内存中的上一位用户对话。
       if (!userId || userId !== aiChat.currentUserId) {
         aiChat.reset()
-        chatOpen.value = false
+        closeAiChat()
       }
     })
 
     watch(() => aiChat.messages.length, scrollChatToBottom)
+    watch(() => aiChat.messages.at(-1)?.content, scrollChatToBottom)
+
+    watch(chatOpen, open => {
+      document.documentElement.classList.toggle('ai-chat-open', open)
+      document.body.classList.toggle('ai-chat-open', open)
+      if (!open) conversationPanelOpen.value = false
+    })
 
     async function loadCatalog() {
       loading.value = true
@@ -206,6 +259,7 @@ export default {
         session.requireLogin('AI 用药助手')
         return
       }
+      conversationPanelOpen.value = false
       chatOpen.value = true
       try {
         await aiChat.initialize(session.user.id)
@@ -215,10 +269,20 @@ export default {
       scrollChatToBottom()
     }
 
+    function closeAiChat() {
+      conversationPanelOpen.value = false
+      chatOpen.value = false
+    }
+
+    function toggleConversationPanel() {
+      conversationPanelOpen.value = !conversationPanelOpen.value
+    }
+
     async function changeConversation(conversationId) {
-      if (!conversationId || aiChat.sending || aiChat.loadingHistory) return
+      if (!conversationId || aiChat.loadingHistory || aiChat.cancelling) return
       try {
         await aiChat.selectConversation(session.user.id, Number(conversationId))
+        conversationPanelOpen.value = false
       } catch (error) {
         ElMessage.error(error.message || '会话切换失败')
       }
@@ -229,6 +293,7 @@ export default {
       if (aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
       try {
         await aiChat.startNewConversation(session.user.id)
+        conversationPanelOpen.value = false
       } catch (error) {
         ElMessage.error(error.message || '新对话初始化失败')
       }
@@ -237,7 +302,7 @@ export default {
 
     async function sendMessage() {
       const content = chatInput.value.trim()
-      if (!content || aiChat.sending || aiChat.loadingHistory || aiChat.loadingConversations) return
+      if (!content || aiChat.sending || aiChat.loadingHistory || conversationLoading.value) return
       chatInput.value = ''
       try {
         await aiChat.send(session.user.id, content)
@@ -245,6 +310,12 @@ export default {
         ElMessage.error(error.message || 'AI 服务暂时不可用')
       }
       scrollChatToBottom()
+    }
+
+    function handleChatKeydown(event) {
+      if (event.isComposing || event.key !== 'Enter' || event.shiftKey) return
+      event.preventDefault()
+      sendMessage()
     }
 
     async function retryMessage(message) {
@@ -257,12 +328,47 @@ export default {
       scrollChatToBottom()
     }
 
+    async function handleTask(task, resume) {
+      try {
+        await aiChat.handleTask(session.user.id, task.id, resume)
+      } catch (error) {
+        ElMessage.error(error.message || '未能处理该事项，请刷新会话。')
+      }
+      scrollChatToBottom()
+    }
+
+    async function cancelRound() {
+      try {
+        await aiChat.cancel()
+      } catch {
+        ElMessage.warning('未能确认取消，请等待回复或刷新会话。')
+      }
+    }
+
+    function chooseService(label) {
+      const request = `我想找${label}`
+      const draft = chatInput.value.trim().replace(/^我想找(平台客服|药师|医师)(，|$)/, '')
+      const next = draft ? `${request}，${draft}` : request
+      if (next.length > 2000) return ElMessage.warning('请先缩短消息，再选择服务。')
+      chatInput.value = next
+      nextTick(() => chatInputRef.value?.focus())
+    }
+
     function openRecommendation(recommendation) {
       if (!recommendation?.spuId) return
       openDrugDialog(recommendation.spuId, recommendation.skuId)
     }
 
     function messageHtml(message) {
+      if (message?.streaming) {
+        return String(message.content || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;')
+          .replace(/\n/g, '<br>')
+      }
       return renderMarkdown(message?.content)
     }
 
@@ -274,12 +380,15 @@ export default {
     }
 
     return {
+      reception, paused, channels, orderRead, receptionChanged, startService, displayedRole,
       activeCategories, categoryRows, changeConversation, changePage, changeSort, chatConversations,
-      chatInput, chatOpen, chatLoading, chatMessagesRef, chatSending,
-      conversationLoading, createConversation, currentConversationId, currentPage, ingredientSummary,
+      chatInput, chatInputRef, chatOpen, chatLoading, chatMessagesRef, chatSending, closeAiChat,
+      chatStreamingStatus, chooseService, pendingTasks, handleTask, canCancel, cancelling, cancelRound,
+      conversationLoading, conversationPanelOpen, createConversation, currentConversationId,
+      currentConversationTitle, currentPage, handleChatKeydown, ingredientSummary,
       detailDialogOpen, detailSkuId, detailSpuId, isCategoryExpanded, keyword, loading, messages, openAiChat, openDetail,
       messageHtml, openRecommendation, price, products, selectCategory, selectCategoryRow, selectedCategory,
-      selectedCategoryId, sendMessage, retryMessage, sortMode, total
+      selectedCategoryId, sendMessage, retryMessage, sortMode, toggleConversationPanel, total
     }
   }
 }
