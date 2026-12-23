@@ -26,8 +26,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Result<Void>> unexpected(Exception exception) {
-        LOGGER.error("Unhandled microservice exception", exception);
+    public ResponseEntity<Result<Void>> unexpected(Exception exception, javax.servlet.http.HttpServletRequest request) {
+        if (com.medicine.cloud.common.observability.RequestIdFilter.sensitive(request.getRequestURI())) {
+            LOGGER.error("AI endpoint failure");
+        } else {
+            LOGGER.error("Unhandled microservice exception", exception);
+        }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Result.failure("服务器内部错误"));
     }
 }

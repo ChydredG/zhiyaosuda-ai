@@ -20,6 +20,12 @@ import java.util.Map;
 public class InternalAccountController {
     private final AccountService accountService;
 
+    @PostMapping("/ai/active-admin")
+    public boolean activeAdmin(@RequestBody Long adminId) {
+        accountService.currentAdmin(adminId);
+        return true;
+    }
+
     public InternalAccountController(AccountService accountService) {
         this.accountService = accountService;
     }

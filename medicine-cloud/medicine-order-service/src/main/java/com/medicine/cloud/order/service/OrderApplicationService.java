@@ -8,6 +8,7 @@ import com.medicine.cloud.contract.inventory.InventoryLine;
 import com.medicine.cloud.contract.inventory.InventoryReservationRequest;
 import com.medicine.cloud.contract.inventory.InventoryReservationResponse;
 import com.medicine.cloud.contract.order.OrderStatusCommand;
+import com.medicine.cloud.contract.order.OrderDigest;
 import com.medicine.cloud.order.client.AccountClient;
 import com.medicine.cloud.order.client.CatalogClient;
 import com.medicine.cloud.order.client.InventoryClient;
@@ -129,9 +130,27 @@ public class OrderApplicationService {
     }
 
     public OrderView detail(Long userId, Long orderId) {
+        return toView(owned(userId, orderId));
+    }
+
+    private OrderEntity owned(Long userId, Long orderId) {
         OrderEntity order = orderMapper.selectOwned(userId, orderId);
         if (order == null) throw new BusinessException("ORDER_NOT_FOUND", "订单不存在");
-        return toView(order);
+        return order;
+    }
+
+    public List<OrderDigest> digests(OrderDigest.Query query) {
+        if (query.userId == null || query.userId <= 0 || (query.orderId != null && query.orderId <= 0))
+            throw new BusinessException("ORDER_NOT_FOUND", "订单不存在");
+        if (query.orderId != null) owned(query.userId, query.orderId);
+        List<OrderDigest> results = orderMapper.digests(query.userId, query.orderId);
+        if (query.orderId == null) {
+            for (OrderDigest choice : results) {
+                choice.delivery = null;
+                choice.refunded = false;
+            }
+        }
+        return results;
     }
 
     public PageResult<OrderView> adminPage(String status, int current, int size) {

@@ -3,9 +3,11 @@ package com.medicine.cloud.aichat.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medicine.cloud.aichat.entity.AiMessageEntity;
+import com.medicine.cloud.aichat.entity.AiConversationEntity;
 import com.medicine.cloud.aichat.mapper.AiConversationMapper;
 import com.medicine.cloud.aichat.mapper.AiMessageMapper;
 import com.medicine.cloud.aichat.vo.MessageView;
+import com.medicine.cloud.common.exception.BusinessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,13 +28,49 @@ public class AiMessagePersistenceService {
     }
 
     @Transactional
-    public MessageView saveRound(Long conversationId, String requestId, String userContent,
-                                 Map<String, Object> agentResponse) {
-        Map<String, Object> result = map(agentResponse.get("result"));
+    public boolean cancel(Long conversationId, Long userId, int version, String requestId, String executionId) {
+        if (conversationMapper.cancel(conversationId, userId, version, requestId, executionId) != 1) return false;
+        if (conversationMapper.recordCancellation(conversationId, requestId, version, executionId) != 1) {
+            throw new IllegalStateException("Cancellation record missing");
+        }
+        return true;
+    }
+
+    @Transactional
+    public MessageView saveUrgent(Long id, Long user, String request, String content, String taskId) {
+        AiConversationEntity current = conversationMapper.lockActive(id);
+        if (current == null || !user.equals(current.getUserId()) || !messageMapper.selectRound(id, request).isEmpty()
+                || conversationMapper.cancelledVersion(id, request) != null)
+            throw new BusinessException("ROUND_CHANGED", ReplyPolicy.URGENT_TEXT);
+        int version = current.getVersion();
+        if (current.getExecutionId() != null) {
+            if (request.equals(current.getActiveRequestId())
+                    || !cancel(id, user, version, current.getActiveRequestId(), current.getExecutionId()))
+                throw new BusinessException("ROUND_CHANGED", ReplyPolicy.URGENT_TEXT);
+            version++;
+        }
+        String execution = java.util.UUID.randomUUID().toString().replace("-", "");
+        if (conversationMapper.claim(id, user, version, request, execution) != 1)
+            throw new BusinessException("ROUND_CHANGED", ReplyPolicy.URGENT_TEXT);
+        return saveRound(id, user, version + 1, request, content, ReplyPolicy.urgentReply(), null, null, taskId);
+    }
+
+    @Transactional
+    public MessageView saveRound(Long conversationId, Long userId, int version,
+                                 String requestId, String userContent, ReplyPolicy.VerifiedReply reply,
+                                 String contextJson, String tasks, String sourceTaskId) {
+        Map<String, Object> result = reply.result;
+        // 先取得会话行并确认执行权。插入任一消息失败会回滚整个事务。
+        int updated = conversationMapper.updateAfterRound(conversationId, userId, version,
+                string(result.get("conversationTitle")), string(result.get("riskLevel")), reply.mode, contextJson, tasks);
+        if (updated != 1) {
+            throw new BusinessException("ROUND_EXPIRED", "会话状态已改变或本轮已过期，请刷新后重试");
+        }
 
         AiMessageEntity userMessage = new AiMessageEntity();
         userMessage.setConversationId(conversationId);
         userMessage.setRequestId(requestId);
+        userMessage.setSourceTaskId(sourceTaskId);
         userMessage.setRole("USER");
         userMessage.setContent(userContent);
         messageMapper.insert(userMessage);
@@ -43,14 +81,11 @@ public class AiMessagePersistenceService {
         assistant.setRole("ASSISTANT");
         assistant.setContent(String.valueOf(result.get("answer")));
         assistant.setStructuredContent(json(result));
-        assistant.setSafetyStatus("PASS");
-        assistant.setModelName(string(agentResponse.get("mode")));
+        assistant.setSafetyStatus(reply.status);
+        assistant.setModelName(reply.mode);
         assistant.setPromptVersion(string(result.get("promptVersion")));
         messageMapper.insert(assistant);
 
-        String title = string(result.get("conversationTitle"));
-        conversationMapper.updateAfterRound(conversationId, title,
-                string(result.get("riskLevel")), string(agentResponse.get("mode")));
         return toView(messageMapper.selectById(assistant.getId()), result);
     }
 
@@ -67,11 +102,6 @@ public class AiMessagePersistenceService {
         view.setPromptVersion(entity.getPromptVersion());
         view.setCreateTime(entity.getCreateTime());
         return view;
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> map(Object value) {
-        return (Map<String, Object>) value;
     }
 
     private String string(Object value) {

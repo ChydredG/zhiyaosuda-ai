@@ -307,8 +307,36 @@ services:
         JAVA_RUNTIME_IMAGE: ${MEDICINE_JAVA_RUNTIME_IMAGE:-public.ecr.aws/amazoncorretto/amazoncorretto:8}
     environment:
       <<: *java-environment
-      MEDICINE_AI_BASE_URL: ${MEDICINE_AI_CONTAINER_BASE_URL:-http://host.docker.internal:8090/internal/agent/runs}
-      MEDICINE_AI_READ_TIMEOUT_MS: ${MEDICINE_AI_READ_TIMEOUT_MS:-60000}
+      MEDICINE_AI_CATALOG_BASE_URL: http://medicine-catalog-service:9102
+      MEDICINE_AI_ORDER_BASE_URL: http://medicine-order-service:9104
+      MEDICINE_AI_ACCOUNT_BASE_URL: http://medicine-account-service:9101
+      MEDICINE_AI_ORDER_READ: ${MEDICINE_AI_ORDER_READ:-false}
+      MEDICINE_AI_RECEPTION_ACCEPTING: ${MEDICINE_AI_RECEPTION_ACCEPTING:-false}
+      MEDICINE_AI_SUPPORT_ADMINS: ${MEDICINE_AI_SUPPORT_ADMINS:-}
+      MEDICINE_AI_PHARMACIST_ADMINS: ${MEDICINE_AI_PHARMACIST_ADMINS:-}
+      MEDICINE_AI_QUEUE_MINUTES: ${MEDICINE_AI_QUEUE_MINUTES:-15}
+      MEDICINE_AI_BASE_URL: ${MEDICINE_AI_CONTAINER_BASE_URL:-http://medicine-agent:8090/internal/agent/runs}
+      MEDICINE_AI_ROUTING_ENABLED: ${MEDICINE_AI_ROUTING_ENABLED:-false}
+      MEDICINE_AI_REFERENCES_ENABLED: ${MEDICINE_AI_REFERENCES_ENABLED:-false}
+      MEDICINE_AI_CONTEXT_ENABLED: ${MEDICINE_AI_CONTEXT_ENABLED:-false}
+      MEDICINE_AI_TASKS_ENABLED: ${MEDICINE_AI_TASKS_ENABLED:-false}
+      MEDICINE_AI_SUPPORT_URL: ${MEDICINE_AI_SUPPORT_URL:-}
+      MEDICINE_AI_PHARMACIST_URL: ${MEDICINE_AI_PHARMACIST_URL:-}
+      MEDICINE_AI_CLINICIAN_URL: ${MEDICINE_AI_CLINICIAN_URL:-}
+      MEDICINE_AI_READ_TIMEOUT_MS: ${MEDICINE_AI_READ_TIMEOUT_MS:-300000}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+      medicine-agent:
+        condition: service_healthy
     ports:
       - "${MEDICINE_AI_CHAT_PORT:-9106}:9106"
     healthcheck:
@@ -317,6 +345,48 @@ services:
       timeout: 5s
       retries: 18
       start_period: 45s
+
+  medicine-agent:
+    profiles: ["apps"]
+    image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-agent:${MEDICINE_IMAGE_TAG:-local}
+    container_name: medicine-agent
+    build:
+      context: ../../../medicine-agent
+      dockerfile: Dockerfile
+      args:
+        PYTHON_RUNTIME_IMAGE: ${MEDICINE_AGENT_RUNTIME_IMAGE:-public.ecr.aws/docker/library/python:3.11-slim}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    mem_limit: ${MEDICINE_AGENT_MEMORY_LIMIT:-384m}
+    cpus: ${MEDICINE_AGENT_CPU_LIMIT:-1.0}
+    pids_limit: ${MEDICINE_AGENT_PIDS_LIMIT:-128}
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: ${MEDICINE_SERVICE_LOG_MAX_SIZE:-10m}
+        max-file: ${MEDICINE_SERVICE_LOG_MAX_FILES:-3}
+    stop_grace_period: 30s
+    env_file:
+      - ../../../medicine-agent/.env
+    environment:
+      AI_INTERNAL_TOKEN: ${MEDICINE_AI_SERVICE_TOKEN:-replace-internal-token}
+      JAVA_BACKEND_BASE_URL: http://medicine-cloud-gateway:9000
+    ports:
+      - "127.0.0.1:${MEDICINE_AGENT_PORT:-8090}:8090"
+    depends_on:
+      medicine-cloud-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/internal/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
   medicine-dashboard-service:
     <<: *java-service

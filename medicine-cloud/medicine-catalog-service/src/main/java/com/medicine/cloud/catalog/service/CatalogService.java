@@ -19,6 +19,9 @@ import com.medicine.cloud.catalog.vo.SkuSnapshotProjection;
 import com.medicine.cloud.common.api.PageResult;
 import com.medicine.cloud.common.exception.BusinessException;
 import com.medicine.cloud.contract.catalog.SkuSnapshot;
+import com.medicine.cloud.contract.catalog.AiCandidateBatch;
+import com.medicine.cloud.contract.catalog.AiCandidateBatch.Check;
+import com.medicine.cloud.contract.catalog.AiCandidateBatch.Status;
 import com.medicine.cloud.contract.inventory.InventoryAvailability;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -127,10 +130,39 @@ public class CatalogService {
 
     public List<DrugSpuView> aiSearch(String keyword, int limit) {
         List<DrugSpuView> result = new ArrayList<DrugSpuView>();
-        for (DrugSpuView row : search(keyword, Math.min(limit, 10))) {
-            if ("OTC_A".equals(row.getOtcType()) || "OTC_B".equals(row.getOtcType())) result.add(row);
+        for (DrugSpuEntity row : spuMapper.selectOtc(keyword.trim(), Math.max(1, Math.min(limit, 10)))) {
+            DrugSpuView view = toView(row);
+            enrichCatalog(view);
+            result.add(view);
         }
         return result;
+    }
+
+    public static boolean isOtc(String value) {
+        return "OTC_A".equals(value) || "OTC_B".equals(value);
+    }
+
+    /** 只读取指定规格的库存。不可售、无库存、库存服务不可用分别返回。 */
+    public Check verifyCandidate(AiCandidateBatch.Item item) {
+        DrugSpuEntity spu = spuMapper.selectOnSaleById(item.spuId);
+        if (spu == null || !isOtc(spu.getOtcType()) || !"ON_SALE".equals(spu.getStatus())) {
+            return new Check(item, Status.NOT_ELIGIBLE);
+        }
+        DrugSkuEntity sku = skuMapper.selectActiveById(item.skuId);
+        if (sku == null || !item.spuId.equals(sku.getSpuId()) || !Integer.valueOf(1).equals(sku.getStatus())) {
+            return new Check(item, Status.NOT_ELIGIBLE);
+        }
+        DrugSkuView view = toView(sku);
+        enrichInventory(view);
+        if (Boolean.TRUE.equals(view.getInventoryUnavailable())) {
+            return new Check(item, Status.INVENTORY_UNAVAILABLE);
+        }
+        int minimum = Math.max(1, view.getMinPurchaseQuantity() == null ? 1 : view.getMinPurchaseQuantity());
+        if (view.getAvailableStock() < minimum) return new Check(item, Status.OUT_OF_STOCK);
+        Check check = new Check(item, Status.OK);
+        check.name = spu.getGenericName();
+        check.specification = view.getSpecification();
+        return check;
     }
 
     public CatalogStatsView stats() {
@@ -172,6 +204,9 @@ public class CatalogService {
     private void enrichInventory(DrugSkuView sku) {
         try {
             InventoryAvailability availability = inventoryClient.availability(sku.getId());
+            if (!sku.getId().equals(availability.getSkuId())) {
+                throw new IllegalStateException("库存响应与所查规格不匹配");
+            }
             sku.setStockQuantity(availability.getStockQuantity());
             sku.setLockedQuantity(availability.getLockedQuantity());
             sku.setWarningThreshold(availability.getWarningThreshold());

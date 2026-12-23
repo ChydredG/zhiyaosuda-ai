@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import lombok.ToString;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.time.LocalDateTime;
 
@@ -23,4 +25,15 @@ public class AiConversationEntity {
     private LocalDateTime updateTime;
     private Integer deleted;
     private Integer version;
+    @JsonIgnore
+    @ToString.Exclude
+    private String contextJson;
+    @JsonIgnore @ToString.Exclude
+    private String activeRequestId;
+    @JsonIgnore @ToString.Exclude
+    private String executionId;
+    @JsonIgnore @ToString.Exclude
+    private String pendingTasks;
+    @JsonIgnore
+    private String receptionState;
 }

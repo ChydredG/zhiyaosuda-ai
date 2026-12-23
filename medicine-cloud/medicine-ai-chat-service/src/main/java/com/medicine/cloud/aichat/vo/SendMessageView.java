@@ -8,4 +8,5 @@ public class SendMessageView {
     private Long conversationId;
     private String conversationTitle;
     private MessageView assistantMessage;
+    private java.util.List<PendingTaskView> pendingTasks;
 }

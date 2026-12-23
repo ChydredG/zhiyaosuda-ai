@@ -2,6 +2,7 @@ package com.medicine.cloud.order.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.medicine.cloud.order.entity.OrderEntity;
+import com.medicine.cloud.contract.order.OrderDigest;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
@@ -10,6 +11,12 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public interface OrderMapper extends BaseMapper<OrderEntity> {
+    @Select("SELECT id,RIGHT(order_no,4) AS suffix, status, delivery_status AS delivery, "
+            + "pay_status='REFUNDED' AND refund_time IS NOT NULL AS refunded, "
+            + "DATE_FORMAT(update_time,'%Y-%m-%d %H:%i:%s') AS updated FROM orders WHERE user_id=#{userId} "
+            + "AND (#{orderId,jdbcType=BIGINT} IS NULL OR id=#{orderId,jdbcType=BIGINT}) ORDER BY id DESC LIMIT 20")
+    List<OrderDigest> digests(@Param("userId") Long userId, @Param("orderId") Long orderId);
+
     @Select("SELECT * FROM orders WHERE user_id=#{userId} AND idempotency_key=#{idempotencyKey} LIMIT 1")
     OrderEntity selectByIdempotency(@Param("userId") Long userId,
                                     @Param("idempotencyKey") String idempotencyKey);

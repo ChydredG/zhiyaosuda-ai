@@ -1,0 +1,176 @@
+{
+  "mixed": {
+    "requestId": "round-mixed", "conversationId": 13,
+    "message": "我妈能用商品乙吗？另外还有库存吗？", "taskMode": "DETECT",
+    "executionId": "00112233445566778899aabbccddeeff"
+  },
+  "resume": {
+    "requestId": "round-stock", "conversationId": 13,
+    "message": "查商品库存", "taskMode": "RESUME",
+    "executionId": "ffeeddccbbaa99887766554433221100"
+  },
+  "stopRequest": { "executionId": "ffeeddccbbaa99887766554433221100" },
+  "stopResponse": { "stopped": true },
+  "mixedResponse": {
+    "requestId": "round-mixed", "conversationId": 13, "mode": "deepseek", "decision": "INFO",
+    "result": {
+      "intent": "OUT_OF_SCOPE", "riskLevel": "CAUTION", "answer": "请在平台查看相应服务入口。",
+      "conversationTitle": "平台服务", "missingQuestions": [], "recommendations": [],
+      "needHumanHandoff": false, "disclaimer": "测试说明", "promptVersion": "test-v1"
+    },
+    "routing": { "version": 1, "code": "PHARMACIST" },
+    "deferredTasks": ["STOCK"]
+  },
+  "legacy": {
+    "requestId": "round-1",
+    "conversationId": 13,
+    "message": "查一下商品甲"
+  },
+  "request": {
+    "requestId": "round-2",
+    "conversationId": 13,
+    "message": "它还有别的规格吗？",
+    "recentMessages": [
+      {
+        "role": "user",
+        "content": "查一下商品甲"
+      }
+    ],
+    "conversationState": {
+      "version": 1,
+      "sourceRound": 1,
+      "topic": "CATALOG",
+      "pending": "NONE",
+      "products": [
+        {
+          "spuId": 11,
+          "skuId": 101,
+          "name": "商品甲"
+        }
+      ]
+    }
+  },
+  "response": {
+    "requestId": "round-2",
+    "conversationId": 13,
+    "mode": "deepseek",
+    "decision": "ALLOW",
+    "result": {
+      "intent": "SPECIFICATION_COMPARE",
+      "riskLevel": "SELF_CARE",
+      "answer": "本轮已核对商品规格。",
+      "conversationTitle": "商品规格",
+      "missingQuestions": [],
+      "recommendations": [
+        {
+          "spuId": 11,
+          "skuId": 102,
+          "reason": "本轮已核对的规格",
+          "warnings": []
+        }
+      ],
+      "needHumanHandoff": false,
+      "disclaimer": "请以商品信息为准。",
+      "promptVersion": "test-v1"
+    },
+    "stateUpdate": {
+      "version": 1,
+      "topic": "CATALOG",
+      "pending": "NONE",
+      "products": [
+        {
+          "spuId": 11,
+          "skuId": 102
+        }
+      ]
+    }
+  },
+  "sse": [
+    {
+      "event": "start",
+      "data": {
+        "requestId": "round-2",
+        "conversationId": 13
+      }
+    },
+    {
+      "event": "phase",
+      "data": {
+        "code": "ANALYZING"
+      }
+    },
+    {
+      "event": "phase",
+      "data": {
+        "code": "VERIFYING"
+      }
+    },
+    {
+      "event": "result",
+      "data": {
+        "requestId": "round-2",
+        "conversationId": 13,
+        "mode": "deepseek",
+        "decision": "ALLOW",
+        "result": {
+          "intent": "SPECIFICATION_COMPARE",
+          "riskLevel": "SELF_CARE",
+          "answer": "本轮已核对商品规格。",
+          "conversationTitle": "商品规格",
+          "missingQuestions": [],
+          "recommendations": [
+            {
+              "spuId": 11,
+              "skuId": 102,
+              "reason": "本轮已核对的规格",
+              "warnings": []
+            }
+          ],
+          "needHumanHandoff": false,
+          "disclaimer": "请以商品信息为准。",
+          "promptVersion": "test-v1"
+        },
+        "stateUpdate": {
+          "version": 1,
+          "topic": "CATALOG",
+          "pending": "NONE",
+          "products": [
+            {
+              "spuId": 11,
+              "skuId": 102
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "done",
+      "data": {
+        "requestId": "round-2"
+      }
+    }
+  ],
+  "streamFailure": [
+    {
+      "event": "start",
+      "data": {
+        "requestId": "round-2",
+        "conversationId": 13
+      }
+    },
+    {
+      "event": "error",
+      "data": {
+        "code": "AGENT_STREAM_FAILED",
+        "message": "AI 服务暂不可用，请稍后重试。",
+        "retryable": true
+      }
+    }
+  ],
+  "httpFailure": {
+    "status": 422,
+    "body": {
+      "detail": "请求格式无效。"
+    }
+  }
+}

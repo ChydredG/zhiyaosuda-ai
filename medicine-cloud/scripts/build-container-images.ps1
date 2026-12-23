@@ -53,5 +53,5 @@ if ($LASTEXITCODE -ne 0) {
     throw "Container image build failed with exit code $LASTEXITCODE."
 }
 
-Write-Host 'Built gateway and seven business-service images.'
+Write-Host 'Built Agent, gateway, and seven business-service images.'
 

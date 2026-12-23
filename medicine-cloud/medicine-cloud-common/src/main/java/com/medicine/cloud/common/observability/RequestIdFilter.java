@@ -27,7 +27,9 @@ public class RequestIdFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        String requestId = normalize(request.getHeader(SecurityHeaders.REQUEST_ID));
+        String incoming = request.getHeader(SecurityHeaders.REQUEST_ID);
+        boolean ai = sensitive(request.getRequestURI());
+        String requestId = normalize(ai && (incoming == null || !incoming.matches("[0-9a-f]{32}")) ? null : incoming);
         response.setHeader(SecurityHeaders.REQUEST_ID, requestId);
         long startedAt = System.nanoTime();
         MDC.put(MDC_KEY, requestId);
@@ -36,9 +38,13 @@ public class RequestIdFilter extends OncePerRequestFilter {
         } finally {
             long durationMs = (System.nanoTime() - startedAt) / 1_000_000L;
             LOGGER.info("request method={} path={} status={} durationMs={}",
-                    request.getMethod(), request.getRequestURI(), response.getStatus(), durationMs);
+                    request.getMethod(), ai ? "AI" : request.getRequestURI(), response.getStatus(), durationMs);
             MDC.remove(MDC_KEY);
         }
+    }
+
+    public static boolean sensitive(String uri) {
+        return uri != null && (uri.contains("/agent/") || uri.contains("/ai/"));
     }
 
     private String normalize(String value) {

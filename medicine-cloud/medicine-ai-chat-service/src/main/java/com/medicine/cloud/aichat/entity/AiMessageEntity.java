@@ -14,6 +14,7 @@ public class AiMessageEntity {
     private Long id;
     private Long conversationId;
     private String requestId;
+    private String sourceTaskId;
     private String role;
     private String content;
     private String structuredContent;

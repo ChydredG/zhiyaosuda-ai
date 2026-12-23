@@ -44,7 +44,8 @@ public class AuthenticationGlobalFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         ServerHttpRequest.Builder request = cleanIdentityHeaders(exchange.getRequest().mutate());
-        String requestId = requestId(exchange.getRequest().getHeaders().getFirst(SecurityHeaders.REQUEST_ID));
+        String requestId = requestId(path.contains("/agent/") || path.contains("/ai/") ? null :
+                exchange.getRequest().getHeaders().getFirst(SecurityHeaders.REQUEST_ID));
         request.headers(headers -> headers.set(SecurityHeaders.REQUEST_ID, requestId));
         exchange.getResponse().getHeaders().set(SecurityHeaders.REQUEST_ID, requestId);
         if (StringUtils.hasText(properties.getGatewayToken())) {

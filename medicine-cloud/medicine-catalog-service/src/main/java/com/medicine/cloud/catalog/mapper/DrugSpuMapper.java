@@ -35,6 +35,11 @@ public interface DrugSpuMapper extends BaseMapper<DrugSpuEntity> {
                                          @Param("offset") int offset,
                                          @Param("limit") int limit);
 
+    @Select("SELECT * FROM drug_spu WHERE status='ON_SALE' AND deleted=0 AND otc_type IN ('OTC_A','OTC_B') "
+            + "AND (generic_name LIKE CONCAT('%',#{keyword},'%') OR trade_name LIKE CONCAT('%',#{keyword},'%') "
+            + "OR search_keywords LIKE CONCAT('%',#{keyword},'%')) ORDER BY sort,id LIMIT #{limit}")
+    List<DrugSpuEntity> selectOtc(@Param("keyword") String keyword, @Param("limit") int limit);
+
     @Select("SELECT * FROM drug_spu WHERE id=#{id} AND status='ON_SALE' AND deleted=0")
     DrugSpuEntity selectOnSaleById(@Param("id") Long id);
 
