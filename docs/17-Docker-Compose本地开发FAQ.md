@@ -1,6 +1,6 @@
 # Docker Compose 本地开发 FAQ
 
-> 适用目录：`medicine-platform/medicine-cloud`  
+> 适用目录为 `medicine-cloud`。
 > 更新日期：2026-10-22
 
 ## 1. Docker Compose 是什么？

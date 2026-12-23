@@ -1,0 +1,9 @@
+[project]
+name = "medicine-agent"
+version = "0.1.0"
+description = "智药速达原生 SDK 与只读工具编排服务"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

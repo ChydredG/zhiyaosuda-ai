@@ -351,7 +351,7 @@ services:
     image: ${MEDICINE_IMAGE_PREFIX:-medicine-cloud}/medicine-agent:${MEDICINE_IMAGE_TAG:-local}
     container_name: medicine-agent
     build:
-      context: ../../../medicine-agent
+      context: ../../medicine-agent
       dockerfile: Dockerfile
       args:
         PYTHON_RUNTIME_IMAGE: ${MEDICINE_AGENT_RUNTIME_IMAGE:-public.ecr.aws/docker/library/python:3.11-slim}
@@ -372,7 +372,7 @@ services:
         max-file: ${MEDICINE_SERVICE_LOG_MAX_FILES:-3}
     stop_grace_period: 30s
     env_file:
-      - ../../../medicine-agent/.env
+      - ../../medicine-agent/.env
     environment:
       AI_INTERNAL_TOKEN: ${MEDICINE_AI_SERVICE_TOKEN:-replace-internal-token}
       JAVA_BACKEND_BASE_URL: http://medicine-cloud-gateway:9000

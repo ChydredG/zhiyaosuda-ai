@@ -1,6 +1,29 @@
-# 智药速达前后端
+# 智药速达 · Zhiyaosuda AI
 
-智药速达的业务平台工程，包含：
+智药速达是一个医药零售与配送项目。用户可以查询商品和本人订单，客服与药师可以在管理端接待咨询，骑手可以接单和更新配送进度。AI 助手负责识别诉求和调用只读工具，Java 服务负责鉴权、复核和保存会话。
+
+## 从一个仓库启动微服务和 Agent
+
+克隆一次即可获得三个 Vue 3 前端、Java 微服务和 [Python Agent](medicine-agent/README.md)。下面的命令从仓库根目录执行，适用于已安装 JDK 8、Maven 和 Docker Compose 的本地开发环境。
+
+```powershell
+foreach ($module in @('medicine-cloud', 'medicine-agent')) {
+    if (-not (Test-Path "$module/.env")) {
+        Copy-Item "$module/.env.example" "$module/.env"
+    }
+}
+Set-Location ./medicine-cloud
+.\scripts\build-container-images.ps1
+.\scripts\start-containerized-services.ps1
+```
+
+示例配置使用 `mock` 模式，无需模型密钥。启动后可检查 [Agent 健康状态](http://127.0.0.1:8090/internal/health)。前端依赖、端口和本地 JAR 启动方式见[微服务说明](medicine-cloud/README.md)。
+
+示例账号、密码和内部令牌仅用于本地开发。请勿将默认环境直接暴露到公网。自定义凭据只放在本机的 `.env` 中。
+
+## 项目结构
+
+- [`medicine-agent`](medicine-agent/) 包含 FastAPI 服务、工具编排、意图路由、离线评测和测试。
 
 - `medicine-common`：统一结果、上下文、异常和公共工具。
 - `medicine-pojo`：Entity、DTO、Query、VO。
@@ -12,7 +35,9 @@
 - `contracts`：Java 与 Python AI 服务之间的 JSON 契约。
 - `docs`：项目背景、需求、流程、数据库、接口、Agent 与其他设计文档。
 
-微服务版 AI 咨询由本仓库与 [Python Agent](https://github.com/ChydredG/medicine-agent) 协同实现。[全阶段改造清单](docs/26-AI全阶段改造清单.md)汇总了功能、验收结果和已知限制。
+## AI 咨询
+
+[全阶段改造清单](docs/26-AI全阶段改造清单.md)汇总了功能、验收结果和已知限制。
 
 整轮复核、精确规格与会话并发保护详见[第一阶段改造与验证](docs/20-AI第一阶段改造与验证.md)。
 
@@ -27,7 +52,7 @@
 设计文档已按主题拆分，统一入口为 [docs/README.md](docs/README.md)。原
 [AI药品外卖项目实现文档.md](AI药品外卖项目实现文档.md) 作为兼容索引保留。
 
-## 后端快速验证
+## 单体后端快速验证
 
 ```powershell
 mvn -pl medicine-server -am clean package

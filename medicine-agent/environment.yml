@@ -1,0 +1,12 @@
+name: medicine
+
+# Conda 负责 Python 版本，pip 根据 requirements.txt 安装应用依赖。
+# 已有环境执行：conda env update -n medicine -f environment.yml
+channels:
+  - defaults
+
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt

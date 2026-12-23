@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+.pytest_cache
+__pycache__
+*.py[cod]
+*.log
+.env
+.env.*
+!.env.example
+runtime
+tests
+docs
+contracts

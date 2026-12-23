@@ -1,0 +1,16 @@
+{
+  "flow": "contact",
+  "version": "v1",
+  "steps": [
+    "preserve_recipient",
+    "explain_entry",
+    "wait_for_confirmation"
+  ],
+  "tools": [],
+  "templates": [
+    "ASK_ROLE",
+    "SUPPORT",
+    "PHARMACIST",
+    "CLINICIAN"
+  ]
+}

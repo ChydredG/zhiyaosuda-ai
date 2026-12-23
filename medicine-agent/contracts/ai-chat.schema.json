@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medicine.local/contracts/ai-chat.schema.json",
+  "title": "AiChatRequest",
+  "additionalProperties": false,
+  "properties": {
+    "requestId": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "\\S", "type": "string"
+    },
+    "conversationId": {
+      "exclusiveMinimum": 0,
+      "maximum": 9223372036854775807, "type": "integer"
+    },
+    "message": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "pattern": "\\S", "type": "string"
+    },
+    "recentMessages": {
+      "items": { "$ref": "#/$defs/RecentMessage" },
+      "maxItems": 20, "type": "array"
+    },
+    "conversationState": { "$ref": "#/$defs/ConversationState" },
+    "executionId": { "$ref": "#/$defs/ExecutionId" },
+    "taskMode": { "enum": ["DETECT", "RESUME"] }
+  },
+  "required": [
+    "requestId",
+    "conversationId",
+    "message"
+  ],
+  "type": "object",
+  "$defs": {
+    "ExecutionId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "StopRequest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["executionId"],
+      "properties": { "executionId": { "$ref": "#/$defs/ExecutionId" } }
+    },
+    "StopResponse": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stopped"],
+      "properties": { "stopped": { "type": "boolean" } }
+    },
+    "ConversationState": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "maximum": 1,
+          "minimum": 1, "type": "integer"
+        },
+        "topic": {
+          "enum": [
+            "EMPTY",
+            "CATALOG",
+            "FIT",
+            "REFUND",
+            "TRACK",
+            "DIRECTIONS"
+          ], "type": "string"
+        },
+        "pending": {
+          "enum": [
+            "NONE",
+            "PRODUCT",
+            "SPEC",
+            "SUBJECT",
+            "ORDER",
+            "REFUND"
+          ], "type": "string"
+        },
+        "products": {
+          "items": { "$ref": "#/$defs/VerifiedProduct" },
+          "maxItems": 3, "type": "array"
+        },
+        "sourceRound": {
+          "maximum": 2147483647,
+          "minimum": 0, "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "topic",
+        "pending",
+        "products",
+        "sourceRound"
+      ],
+      "type": "object",
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "topic": { "const": "EMPTY" },
+                "pending": {
+                  "enum": [
+                    "NONE"
+                  ]
+                },
+                "sourceRound": { "const": 0 }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "CATALOG" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "PRODUCT",
+                    "SPEC"
+                  ]
+                },
+                "sourceRound": { "minimum": 1 }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "FIT" },
+                "pending": {
+                  "enum": [
+                    "PRODUCT",
+                    "SUBJECT"
+                  ]
+                },
+                "sourceRound": { "minimum": 1 }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "REFUND" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "REFUND"
+                  ]
+                },
+                "sourceRound": { "minimum": 1 }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "TRACK" },
+                "pending": {
+                  "enum": [
+                    "ORDER"
+                  ]
+                },
+                "sourceRound": { "minimum": 1 }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "DIRECTIONS" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "PRODUCT"
+                  ]
+                },
+                "sourceRound": { "minimum": 1 }
+              }
+            }
+          ]
+        },
+        {
+          "if": {
+            "properties": {
+              "topic": { "const": "CATALOG" },
+              "pending": { "const": "NONE" }
+            }
+          },
+          "then": {
+            "properties": {
+              "products": {
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "products": { "maxItems": 0 }
+            }
+          }
+        }
+      ]
+    },
+    "RecentMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ], "type": "string"
+        },
+        "content": {
+          "maxLength": 4000,
+          "minLength": 1, "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ], "type": "object"
+    },
+    "VerifiedProduct": {
+      "additionalProperties": false,
+      "properties": {
+        "spuId": {
+          "exclusiveMinimum": 0,
+          "maximum": 9223372036854775807, "type": "integer"
+        },
+        "skuId": {
+          "exclusiveMinimum": 0,
+          "maximum": 9223372036854775807, "type": "integer"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "\\S", "type": "string"
+        }
+      },
+      "required": [
+        "spuId",
+        "skuId",
+        "name"
+      ], "type": "object"
+    },
+    "AgentReply": {
+      "additionalProperties": false,
+      "description": "模型草稿只能包含协议声明的字段，业务决策由服务端产生。",
+      "properties": {
+        "intent": {
+          "enum": [
+            "DRUG_SEARCH",
+            "OTC_CONSULTATION",
+            "DRUG_DETAIL",
+            "SPECIFICATION_COMPARE",
+            "ORDER_OR_CART_HELP",
+            "OUT_OF_SCOPE"
+          ], "type": "string"
+        },
+        "riskLevel": {
+          "enum": [
+            "SELF_CARE",
+            "CAUTION",
+            "HIGH",
+            "EMERGENCY"
+          ], "type": "string"
+        },
+        "answer": {
+          "maxLength": 2000,
+          "minLength": 1, "type": "string"
+        },
+        "conversationTitle": {
+          "description": "根据用户本轮需求生成的简短中文会话标题；概括症状、适用人群或用药目的，不包含姓名、电话、地址等身份信息，也不作确定性诊断",
+          "maxLength": 50,
+          "minLength": 1, "type": "string"
+        },
+        "missingQuestions": {
+          "items": { "type": "string" },
+          "maxItems": 5, "type": "array"
+        },
+        "recommendations": {
+          "items": { "$ref": "#/$defs/DrugRecommendation" },
+          "maxItems": 3, "type": "array"
+        },
+        "needHumanHandoff": { "type": "boolean" },
+        "disclaimer": {
+          "maxLength": 200,
+          "minLength": 1, "type": "string"
+        },
+        "promptVersion": { "type": "string" }
+      },
+      "required": [
+        "intent",
+        "riskLevel",
+        "answer",
+        "conversationTitle",
+        "missingQuestions",
+        "recommendations",
+        "needHumanHandoff",
+        "disclaimer",
+        "promptVersion"
+      ], "type": "object"
+    },
+    "DrugRecommendation": {
+      "additionalProperties": false,
+      "description": "模型只能返回数据库 ID 和解释，展示字段由 Java 再查询补充。",
+      "properties": {
+        "spuId": {
+          "exclusiveMinimum": 0, "type": "integer"
+        },
+        "skuId": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0, "type": "integer"
+            },
+            { "type": "null" }
+          ], "default": null
+        },
+        "reason": {
+          "maxLength": 300,
+          "minLength": 1, "type": "string"
+        },
+        "warnings": {
+          "items": { "type": "string" },
+          "maxItems": 5, "type": "array"
+        }
+      },
+      "required": [
+        "spuId",
+        "skuId",
+        "reason",
+        "warnings"
+      ], "type": "object"
+    },
+    "ProductRef": {
+      "additionalProperties": false,
+      "properties": {
+        "spuId": {
+          "exclusiveMinimum": 0,
+          "maximum": 9223372036854775807, "type": "integer"
+        },
+        "skuId": {
+          "exclusiveMinimum": 0,
+          "maximum": 9223372036854775807, "type": "integer"
+        }
+      },
+      "required": [
+        "spuId",
+        "skuId"
+      ], "type": "object"
+    },
+    "RoutingHint": {
+      "additionalProperties": false,
+      "description": "仅服务端生成，不能出现在 AgentReply 或模型分类结果中。",
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1, "type": "integer"
+        },
+        "code": {
+          "enum": [
+            "ASK_ROLE",
+            "ASK_PRODUCT",
+            "ASK_NEED",
+            "ASK_SUBJECT",
+            "ASK_SPEC",
+            "ASK_ORDER",
+            "ASK_REFUND",
+            "ASK_CHOICE",
+            "SUPPORT",
+            "PHARMACIST",
+            "CLINICIAN",
+            "CART",
+            "ORDERS",
+            "LEAFLET",
+            "COVERAGE",
+            "ACCOUNT",
+            "HELP",
+            "SCOPE",
+            "UNAVAILABLE"
+          ], "type": "string"
+        },
+        "topic": {
+          "enum": [
+            "REFUND",
+            "DELAY",
+            "QUALITY",
+            "PAYMENT",
+            "COMBINATION"
+          ], "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "code"
+      ], "type": "object"
+    },
+    "StateUpdate": {
+      "additionalProperties": false,
+      "description": "只能建议引用和枚举。来源轮次、名称和是否采纳由 Java 决定。",
+      "properties": {
+        "version": {
+          "maximum": 1,
+          "minimum": 1, "type": "integer"
+        },
+        "topic": {
+          "enum": [
+            "CATALOG",
+            "FIT",
+            "REFUND",
+            "TRACK",
+            "DIRECTIONS"
+          ], "type": "string"
+        },
+        "pending": {
+          "enum": [
+            "NONE",
+            "PRODUCT",
+            "SPEC",
+            "SUBJECT",
+            "ORDER",
+            "REFUND"
+          ], "type": "string"
+        },
+        "products": {
+          "items": { "$ref": "#/$defs/ProductRef" },
+          "maxItems": 3, "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "topic",
+        "pending",
+        "products"
+      ],
+      "type": "object",
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "topic": { "const": "CATALOG" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "PRODUCT",
+                    "SPEC"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "FIT" },
+                "pending": {
+                  "enum": [
+                    "PRODUCT",
+                    "SUBJECT"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "REFUND" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "REFUND"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "TRACK" },
+                "pending": {
+                  "enum": [
+                    "ORDER"
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "topic": { "const": "DIRECTIONS" },
+                "pending": {
+                  "enum": [
+                    "NONE",
+                    "PRODUCT"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "if": {
+            "properties": {
+              "topic": { "const": "CATALOG" },
+              "pending": { "const": "NONE" }
+            }
+          },
+          "then": {
+            "properties": {
+              "products": {
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "products": { "maxItems": 0 }
+            }
+          }
+        }
+      ]
+    },
+    "AgentRunResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "\\S", "type": "string"
+        },
+        "conversationId": {
+          "exclusiveMinimum": 0,
+          "maximum": 9223372036854775807, "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "mock",
+            "deepseek"
+          ], "type": "string"
+        },
+        "result": { "$ref": "#/$defs/AgentReply" },
+        "decision": {
+          "enum": [
+            "ALLOW",
+            "ASK",
+            "HANDOFF",
+            "NO_MATCH",
+            "UNAVAILABLE",
+            "INFO",
+            "MOCK"
+          ], "type": "string"
+        },
+        "routing": { "$ref": "#/$defs/RoutingHint" },
+        "stateUpdate": { "$ref": "#/$defs/StateUpdate" },
+        "deferredTasks": {
+          "type": "array", "maxItems": 3, "minItems": 1, "uniqueItems": true,
+          "items": { "enum": ["REFUND", "STOCK", "SPEC", "SEARCH", "ORDER", "DELIVERY", "CART", "QUALITY", "PAYMENT"] }
+        }
+      },
+      "required": [
+        "requestId",
+        "conversationId",
+        "mode",
+        "result",
+        "decision"
+      ], "type": "object"
+    },
+    "HttpError": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "string", "minLength": 1
+        }
+      },
+      "required": [
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "StreamEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "event": { "const": "start" },
+            "data": {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "\\S", "type": "string"
+                },
+                "conversationId": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9223372036854775807, "type": "integer"
+                }
+              },
+              "required": [
+                "requestId",
+                "conversationId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "event",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": { "const": "phase" },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "ANALYZING",
+                    "VERIFYING"
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "event",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": { "const": "result" },
+            "data": { "$ref": "#/$defs/AgentRunResponse" }
+          },
+          "required": [
+            "event",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": { "const": "done" },
+            "data": {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "\\S", "type": "string"
+                }
+              },
+              "required": [
+                "requestId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "event",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": { "const": "error" },
+            "data": {
+              "type": "object",
+              "properties": {
+                "code": { "const": "AGENT_STREAM_FAILED" },
+                "message": {
+                  "type": "string", "minLength": 1
+                },
+                "retryable": { "const": true }
+              },
+              "required": [
+                "code",
+                "message",
+                "retryable"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "event",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

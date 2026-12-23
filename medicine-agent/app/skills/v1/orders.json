@@ -1,0 +1,16 @@
+{
+  "flow": "orders",
+  "version": "v1",
+  "steps": [
+    "select_owned_order_in_java",
+    "show_status_or_detail"
+  ],
+  "tools": [],
+  "templates": [
+    "ASK_ORDER",
+    "ASK_REFUND",
+    "ORDERS",
+    "CART",
+    "COVERAGE"
+  ]
+}

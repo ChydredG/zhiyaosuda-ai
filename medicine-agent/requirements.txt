@@ -1,0 +1,17 @@
+# OpenAI 兼容的异步 Chat Completions 接口，模型地址和名称沿用本地配置。
+openai>=2.0,<4.0
+python-dotenv>=1.0,<2.0
+
+# FastAPI 负责向 Java 后端提供 HTTP 接口。
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+
+# Pydantic 负责请求、响应和配置校验。
+pydantic>=2.8,<3.0
+pydantic-settings>=2.4,<3.0
+
+# Agent 工具使用异步 HTTP 调用 Java 内部接口。
+httpx>=0.27,<1.0
+
+# 测试依赖。当前项目较小，先放在同一文件中便于学习和安装。
+pytest>=8.0,<9.0

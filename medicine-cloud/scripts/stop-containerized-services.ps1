@@ -11,6 +11,7 @@ $services = @(
     'medicine-cloud-gateway',
     'medicine-dashboard-service',
     'medicine-ai-chat-service',
+    'medicine-agent',
     'medicine-delivery-service',
     'medicine-order-service',
     'medicine-inventory-service',

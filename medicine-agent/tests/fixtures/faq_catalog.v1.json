@@ -1,0 +1,35 @@
+{
+  "version": "faq-fixture-v1",
+  "docs": [
+    [
+      "CART",
+      "购物车结算",
+      "打开购物车确认药品、规格和数量，提交订单时再次校验。",
+      "medicine-user-vue3/src/views/CartView.vue"
+    ],
+    [
+      "ORDERS",
+      "订单状态与详情",
+      "打开我的订单，选择订单查看详情、配送和退款信息。符合条件时可以取消订单。",
+      "medicine-user-vue3/src/views/OrderDetailView.vue"
+    ],
+    [
+      "ACCOUNT",
+      "账号登录与验证码",
+      "选择登录或注册，填写手机号并获取验证码。",
+      "medicine-user-vue3/src/App.vue"
+    ],
+    [
+      "COVERAGE",
+      "配送费查询",
+      "在购物车结算时查看配送费，也可以在订单详情查看配送费。",
+      "medicine-user-vue3/src/views/CartView.vue"
+    ],
+    [
+      "HELP",
+      "历史对话",
+      "打开智药助手，在会话列表查看聊天记录，选择新对话开始新的咨询。",
+      "medicine-user-vue3/src/views/HomeView.vue"
+    ]
+  ]
+}

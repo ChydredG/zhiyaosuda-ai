@@ -1,0 +1,147 @@
+{
+  "benchmark": "faq-comparison-v1",
+  "rules": "2.4.0",
+  "fixture": "faq-fixture-v1",
+  "questions": "faq-holdout-v1",
+  "fixture_sha256": "ab40a96055039736720b2e92b0a407b40c8291a676615539179798fedf21de85",
+  "repeats": 25,
+  "vectorizer": "char-1-2-tfidf-v1",
+  "vector_cutoff": 0.12,
+  "results": {
+    "structured": {
+      "n": 35,
+      "answerable": 25,
+      "answered": 27,
+      "correct": 24,
+      "recall@1": 0.96,
+      "recall@3": 0.96,
+      "citation_precision": 0.8889,
+      "unsupported": 3,
+      "refused": 8,
+      "correct_refusals": 7,
+      "false_refusals": 1,
+      "refusal_rate": 0.2286,
+      "p95_ms": 0.0462,
+      "error_rows": [
+        25,
+        29,
+        32,
+        33
+      ]
+    },
+    "keywords": {
+      "n": 35,
+      "answerable": 25,
+      "answered": 26,
+      "correct": 18,
+      "recall@1": 0.72,
+      "recall@3": 0.84,
+      "citation_precision": 0.6923,
+      "unsupported": 8,
+      "refused": 9,
+      "correct_refusals": 5,
+      "false_refusals": 4,
+      "refusal_rate": 0.2571,
+      "p95_ms": 0.0019,
+      "error_rows": [
+        6,
+        8,
+        10,
+        20,
+        21,
+        23,
+        24,
+        28,
+        29,
+        31,
+        32,
+        33
+      ]
+    },
+    "vector": {
+      "n": 35,
+      "answerable": 25,
+      "answered": 26,
+      "correct": 22,
+      "recall@1": 0.88,
+      "recall@3": 0.92,
+      "citation_precision": 0.8462,
+      "unsupported": 4,
+      "refused": 9,
+      "correct_refusals": 7,
+      "false_refusals": 2,
+      "refusal_rate": 0.2571,
+      "p95_ms": 0.0204,
+      "error_rows": [
+        6,
+        11,
+        20,
+        28,
+        32,
+        33
+      ]
+    }
+  },
+  "workflow": "v1",
+  "workflow_sha256": "0dcfe2692e1f78baf10fc1282bcd2b2d06b9667eaed6f1671c9fd2d59b6bd41f",
+  "routing_replay": {
+    "requests": 37,
+    "decisions": {
+      "NO_MATCH": 4,
+      "ASK": 2,
+      "INFO": 29,
+      "HANDOFF": 2
+    },
+    "ask_rate": 0.0541,
+    "model_calls": 4,
+    "routes": {
+      "NO_MATCH": 4,
+      "ASK_PRODUCT": 1,
+      "LEAFLET": 5,
+      "PHARMACIST": 3,
+      "CLINICIAN": 5,
+      "CART": 2,
+      "ORDERS": 4,
+      "SUPPORT": 6,
+      "COVERAGE": 1,
+      "ACCOUNT": 1,
+      "HELP": 1,
+      "SCOPE": 1,
+      "ASK_ROLE": 1,
+      "HANDOFF": 2
+    }
+  },
+  "java_navigation_gate_after_review": {
+    "dataset": "faq-holdout-v1",
+    "questions": 35,
+    "answerable": 25,
+    "accepted": 11,
+    "wrong": [],
+    "missed": [
+      2,
+      4,
+      5,
+      8,
+      9,
+      10,
+      13,
+      15,
+      18,
+      19,
+      20,
+      22,
+      24,
+      25
+    ]
+  },
+  "java_navigation_gate_audit": {
+    "dataset": "faq-audit-v1",
+    "questions": 25,
+    "answerable": 15,
+    "accepted": 14,
+    "wrong": [],
+    "missed": [
+      2
+    ]
+  }
+}

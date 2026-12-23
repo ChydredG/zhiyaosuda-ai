@@ -39,32 +39,48 @@
 
 ## 本地启动
 
-要求：JDK 8、Maven 3.8+、Docker Desktop（含 Compose）。
+准备 JDK 8、Maven 3.8+ 和 Docker Desktop（含 Compose）。首次运行时，从仓库根目录复制本地配置。已有配置会保留。Agent 示例默认使用 mock 模式。
+
+```powershell
+foreach ($module in @('medicine-cloud', 'medicine-agent')) {
+    if (-not (Test-Path "$module/.env")) {
+        Copy-Item "$module/.env.example" "$module/.env"
+    }
+}
+```
+
+三个 Vue 前端需要 Node.js 和 npm。首次启动时，在仓库根目录执行以下命令。
+
+```powershell
+foreach ($frontend in @('medicine-user-vue3', 'medicine-admin-vue3', 'medicine-rider-vue3')) {
+    npm --prefix $frontend ci
+}
+```
 
 ### 方式一：基础设施容器 + 本地 JAR
 
 ```powershell
-cd D:\工作agent\medicine\medicine-platform\medicine-cloud
-Copy-Item .env.example .env
+Set-Location ./medicine-cloud
 .\scripts\start-infrastructure.ps1
 .\scripts\build.ps1
 .\scripts\start-services.ps1
 .\scripts\start-frontends.ps1
 ```
 
-### 方式二：全部 Java 微服务容器化
+### 方式二：Java 微服务与 Python Agent 容器化
 
-`apps` Compose Profile 包含网关和 7 个业务服务。未指定该 Profile 时，原来的
+`apps` Compose Profile 包含网关、7 个业务服务和 [Python Agent](../medicine-agent/README.md)。未指定该 Profile 时，原来的
 `start-infrastructure.ps1` 仍只启动基础设施和观测组件。
 
 ```powershell
-cd D:\工作agent\medicine\medicine-platform\medicine-cloud
+Set-Location ./medicine-cloud
 .\scripts\stop-services.ps1
 .\scripts\build-container-images.ps1
 .\scripts\start-containerized-services.ps1
+.\scripts\start-frontends.ps1
 ```
 
-首次启动或代码修改后先执行镜像构建。也可以合并为：
+首次启动或 Java 代码修改后先执行上面的镜像构建脚本。已有最新 Java 制品时，也可以执行：
 
 ```powershell
 .\scripts\start-containerized-services.ps1 -Build
@@ -72,7 +88,7 @@ cd D:\工作agent\medicine\medicine-platform\medicine-cloud
 
 本地 JAR 和容器不能同时运行，因为两者都会使用 `9000`、`9101`～`9107`。容器模式中，
 MySQL、Redis、RabbitMQ、Nacos、Zipkin 使用 Compose 服务名和容器端口；AI Chat 容器通过
-`host.docker.internal:8090` 调用仍运行在宿主机的 Python Agent。
+`http://medicine-agent:8090` 调用同一 Compose 网络中的 Python Agent。请先停止占用 8090 的本地 Agent。
 
 停止业务容器但保留基础设施和数据卷：
 
@@ -85,10 +101,10 @@ MySQL、Redis、RabbitMQ、Nacos、Zipkin 使用 Compose 服务名和容器端�
 镜像默认基于 `public.ecr.aws/amazoncorretto/amazoncorretto:8`，可用
 `MEDICINE_JAVA_RUNTIME_IMAGE` 指向企业镜像仓库或已经预拉取的兼容 Java 8 镜像。
 
-AI 对话还需要在 `medicine-agent` 中启动 8090 Agent。后台 mock 模式不会调用付费模型：
+仅在方式一中，需按 [Agent 依赖安装说明](../medicine-agent/README.md)准备 Python 环境，再从仓库根目录启动本机 Agent。后台 mock 模式不会调用付费模型。
 
 ```powershell
-cd D:\工作agent\medicine\medicine-agent
+Set-Location ./medicine-agent
 .\scripts\start-background.ps1 -Mock
 ```
 
@@ -123,11 +139,11 @@ Spring Boot 可执行包统一使用 `*-runtime.jar` 后缀；不带 classifier 
 .\scripts\stop-services.ps1
 ```
 
-停止三个前端和后台 Agent：
+在 `medicine-cloud` 目录停止前端。最后两行仅适用于方式一中单独启动的 Agent。
 
 ```powershell
 .\scripts\stop-frontends.ps1
-cd D:\工作agent\medicine\medicine-agent
+Set-Location ../medicine-agent
 .\scripts\stop-background.ps1
 ```
 

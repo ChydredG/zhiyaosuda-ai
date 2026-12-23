@@ -1,0 +1,19 @@
+{
+  "flow": "specifications",
+  "version": "v1",
+  "steps": [
+    "search",
+    "verify_detail_and_skus",
+    "review"
+  ],
+  "tools": [
+    "search_otc_drugs",
+    "get_otc_drug_detail",
+    "list_otc_drug_skus"
+  ],
+  "templates": [
+    "ASK_CHOICE",
+    "ASK_PRODUCT",
+    "ASK_SPEC"
+  ]
+}

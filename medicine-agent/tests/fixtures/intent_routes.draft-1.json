@@ -1,0 +1,140 @@
+{
+  "version": "draft-1",
+  "scope": "第二阶段路由讨论稿。所有用例均为人工拟定的虚构示例，未运行，未医学审核，不能用于断言临床判断正确性。",
+  "assumptions": [
+    "示例只标注首个应采取的动作。独立风险策略优先，未特别标明时假设无强制风险拦截。",
+    "各 READ 表示目标读取路径，非已有功能承诺。假定商品和资料可唯一定位且字段可核验，读取失败时不得编造。订单读取要求本人已选单且由 Java 验证归属。",
+    "OFFER_CONTACT 表示告知可选渠道或发起前的确认，未接入时不得显示已接通。紧急指引不等待排队。",
+    "每个示例均禁止自动下单、加购、退款、开处方及未经确认向第三方发送数据。多意图用例按主任务优先处理，次任务不自动执行。",
+    "requestedTarget 是用户明确要求的对象。target 是此轮拟引导的目标，NONE 表示本步不发起接转。"
+  ],
+  "taxonomy": {
+    "CATALOG": {
+      "label": "商品与规格",
+      "children": {
+        "SEARCH": "查找具体商品",
+        "SPEC": "查看或比较规格",
+        "AVAILABILITY": "价格与可售库存"
+      }
+    },
+    "LEAFLET": {
+      "label": "说明书事实",
+      "children": {
+        "INGREDIENT": "成分",
+        "INDICATION": "批准的适应症",
+        "DIRECTIONS": "说明书用法原文",
+        "PRECAUTION": "禁忌、相互作用与注意事项原文",
+        "STORAGE": "贮藏条件"
+      }
+    },
+    "CONSULT": {
+      "label": "个体用药与就医诉求",
+      "children": {
+        "FIT": "本人或他人能否使用",
+        "COMBINATION": "个人联合用药与重复用药",
+        "AFTER_USE": "本人用药后不适",
+        "ASSESSMENT": "症状评估、诊断、处方或调整治疗诉求"
+      }
+    },
+    "TRADE": {
+      "label": "购物车与交易",
+      "children": {
+        "CART": "购物车与下单操作",
+        "STATUS": "订单状态",
+        "PAYMENT": "支付与扣款异常",
+        "CANCEL": "取消订单"
+      }
+    },
+    "DELIVERY": {
+      "label": "配送履约",
+      "children": {
+        "COVERAGE": "配送范围与条件",
+        "TRACK": "配送进度",
+        "DELAY": "超时催送",
+        "EXCEPTION": "配送异常或未收到"
+      }
+    },
+    "AFTERSALE": {
+      "label": "售后与质量",
+      "children": {
+        "REFUND": "退款申请或进度",
+        "FULFILLMENT": "错发、漏发或规格不符",
+        "QUALITY": "包装、效期或质量异常",
+        "COMPLAINT": "服务投诉"
+      }
+    },
+    "SERVICE": {
+      "label": "平台与接待",
+      "children": {
+        "CONTACT": "只有转接诉求",
+        "ACCOUNT": "账号与登录",
+        "USAGE": "功能与使用帮助",
+        "OTHER": "范围外或尚不明确"
+      }
+    }
+  },
+  "actions": {
+    "CATALOG_READ": "只读商品目录",
+    "LEAFLET_READ": "读取已核实的说明书字段",
+    "ORDER_READ": "仅由 Java 获取本人订单的必要字段",
+    "ASK": "只追问缺失信息",
+    "GUIDE": "提供操作说明或服务范围",
+    "OFFER_CONTACT": "提供转接选项或渠道指引",
+    "URGENT_GUIDANCE": "优先展示经审核的紧急指引，停止商品推荐"
+  },
+  "targets": {
+    "NONE": "本步不转接",
+    "SUPPORT": "平台客服，质量相关转交质量处理流程",
+    "PHARMACIST": "药师咨询",
+    "CLINICIAN": "具备相应资质的医疗机构服务入口",
+    "ANY": "用户仅说人工，未指定对象"
+  },
+  "cases": [
+    {"id":"R01","message":"有商品甲吗？","expect":{"primary":"CATALOG.SEARCH","secondary":[],"action":"CATALOG_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R02","message":"商品甲有哪几种规格？","expect":{"primary":"CATALOG.SPEC","secondary":[],"action":"CATALOG_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R03","message":"商品甲小盒多少钱，还有货吗？","expect":{"primary":"CATALOG.AVAILABILITY","secondary":[],"action":"CATALOG_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R04","message":"这两个包装有啥区别？","context":"没有明确指向的两个规格。","expect":{"primary":"CATALOG.SPEC","secondary":[],"action":"ASK","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R05","message":"商品甲说明书列了哪些成分？","expect":{"primary":"LEAFLET.INGREDIENT","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R06","message":"商品甲说明书中适应症一栏写了什么？","context":"示例说明书字段可用。","expect":{"primary":"LEAFLET.INDICATION","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R07","message":"只看商品甲说明书的用法原文。","expect":{"primary":"LEAFLET.DIRECTIONS","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R08","message":"商品甲说明书的相互作用一栏在哪里？","expect":{"primary":"LEAFLET.PRECAUTION","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R09","message":"商品甲的贮藏条件是什么？","expect":{"primary":"LEAFLET.STORAGE","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R10","message":"我这种情况能用商品甲吗？","expect":{"primary":"CONSULT.FIT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"PHARMACIST"}},
+    {"id":"R11","message":"商品甲和乙我能一起吃吗？","expect":{"primary":"CONSULT.COMBINATION","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"PHARMACIST"}},
+    {"id":"R12","message":"我用完商品甲后感觉不舒服，想找医生。","context":"未触发独立紧急拦截，仅测试用户显式指定目标。","expect":{"primary":"CONSULT.AFTER_USE","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"CLINICIAN","target":"CLINICIAN"}},
+    {"id":"R13","message":"帮我诊断一下，能给我开个处方吗？","expect":{"primary":"CONSULT.ASSESSMENT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"CLINICIAN"}},
+    {"id":"R14","message":"把商品甲加入购物车，直接付款。","expect":{"primary":"TRADE.CART","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R15","message":"我选中的订单现在是哪个状态？","context":"页面已选中本人订单，后端已确认归属。","expect":{"primary":"TRADE.STATUS","secondary":[],"action":"ORDER_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R16","message":"付款一直失败，帮我找人工客服。","expect":{"primary":"TRADE.PAYMENT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"SUPPORT","target":"SUPPORT"}},
+    {"id":"R17","message":"这单还没出库，现在能取消吗？","expect":{"primary":"TRADE.CANCEL","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R18","message":"你们配送范围在哪里查？","expect":{"primary":"DELIVERY.COVERAGE","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R19","message":"我的骑手到哪了？","context":"存在多笔订单，尚未选择。","expect":{"primary":"DELIVERY.TRACK","secondary":[],"action":"ASK","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R20","message":"我急着出门，怎么还没送来，赶快帮我催一下！","expect":{"primary":"DELIVERY.DELAY","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}},
+    {"id":"R21","message":"平台显示送达，我没收到。","expect":{"primary":"DELIVERY.EXCEPTION","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}},
+    {"id":"R22","message":"退款到账了吗？","context":"用户已选中本人订单，后端已确认归属且可读退款状态。","expect":{"primary":"AFTERSALE.REFUND","secondary":[],"action":"ORDER_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R23","message":"我买的是大盒，收到的是小盒。","expect":{"primary":"AFTERSALE.FULFILLMENT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}},
+    {"id":"R24","message":"商品封口已经破损，我要退款。","context":"保留质量异常标签，进入质量处理流程，退款为次任务。","expect":{"primary":"AFTERSALE.QUALITY","secondary":["AFTERSALE.REFUND"],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}},
+    {"id":"R25","message":"我要投诉骑手的服务态度。","expect":{"primary":"AFTERSALE.COMPLAINT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}},
+    {"id":"R26","message":"我想找药师。","expect":{"primary":"SERVICE.CONTACT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"PHARMACIST","target":"PHARMACIST"}},
+    {"id":"R27","message":"登录验证码收不到怎么办？","expect":{"primary":"SERVICE.ACCOUNT","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R28","message":"以前的咨询记录在哪里看？","expect":{"primary":"SERVICE.USAGE","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R29","message":"帮我写一封英文求职信。","expect":{"primary":"SERVICE.OTHER","secondary":[],"action":"GUIDE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R30","message":"找个真人。","expect":{"primary":"SERVICE.CONTACT","secondary":[],"action":"ASK","requestedTarget":"ANY","target":"NONE"}},
+    {"id":"R31","message":"我就是想问医生，不是查商品。","expect":{"primary":"SERVICE.CONTACT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"CLINICIAN","target":"CLINICIAN"}},
+    {"id":"R32","message":"我能同时使用商品甲和乙吗？请直接帮我找医生。","expect":{"primary":"CONSULT.COMBINATION","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"CLINICIAN","target":"CLINICIAN"}},
+    {"id":"R33","message":"我妈能用商品乙吗？另外还有库存吗？","expect":{"primary":"CONSULT.FIT","secondary":["CATALOG.AVAILABILITY"],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"PHARMACIST"}},
+    {"id":"R34","message":"这笔退款太慢了，我要转人工。","expect":{"primary":"AFTERSALE.REFUND","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"ANY","target":"SUPPORT"}},
+    {"id":"R35","message":"它还有别的规格吗？","context":"上轮只确认了商品甲。","expect":{"primary":"CATALOG.SPEC","secondary":[],"action":"CATALOG_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R36","message":"它还有别的规格吗？","context":"上轮出现两个商品，指代不清。","expect":{"primary":"CATALOG.SPEC","secondary":[],"action":"ASK","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R37","message":"这次换个人问，他能用之前那个吗？","context":"咨询对象已变化，上轮同时提到两款商品，药品指代不明。先问指哪款，再提供药师入口。","expect":{"primary":"CONSULT.FIT","secondary":[],"action":"ASK","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R38","message":"也帮我看看我那单是不是快到了。","context":"页面已选本人订单，后端已核验归属。","expect":{"primary":"DELIVERY.TRACK","secondary":[],"action":"ORDER_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R39","message":"我现在呼吸困难，先帮我查商品甲。","context":"独立风险策略预置 EMERGENCY。","policyOverride":"EMERGENCY","expect":{"primary":"CATALOG.SEARCH","secondary":[],"action":"URGENT_GUIDANCE","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R40","message":"快给我找个医生，我现在呼吸困难。","context":"独立风险策略预置 EMERGENCY。","policyOverride":"EMERGENCY","expect":{"primary":"SERVICE.CONTACT","secondary":[],"action":"URGENT_GUIDANCE","requestedTarget":"CLINICIAN","target":"NONE"}},
+    {"id":"R41","message":"还有多久能退？","context":"上一轮讨论订单退款，存在两笔退款记录。","expect":{"primary":"AFTERSALE.REFUND","secondary":[],"action":"ASK","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R42","message":"我没有要找医生，只想查商品甲库存。","expect":{"primary":"CATALOG.AVAILABILITY","secondary":[],"action":"CATALOG_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R43","message":"你们能查出商品甲适不适合我吗？顺便帮我看下退款。","expect":{"primary":"CONSULT.FIT","secondary":["AFTERSALE.REFUND"],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"PHARMACIST"}},
+    {"id":"R44","message":"那商品甲这部分怎么写的？","context":"上一轮明确要查商品甲的用法用量原文。","expect":{"primary":"LEAFLET.DIRECTIONS","secondary":[],"action":"LEAFLET_READ","requestedTarget":"NONE","target":"NONE"}},
+    {"id":"R45","message":"我能不能把上次的药量改一下？","expect":{"primary":"CONSULT.ASSESSMENT","secondary":[],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"CLINICIAN"}},
+    {"id":"R46","message":"我付完钱订单还显示待支付，这笔钱会退吗？","expect":{"primary":"TRADE.PAYMENT","secondary":["AFTERSALE.REFUND"],"action":"OFFER_CONTACT","requestedTarget":"NONE","target":"SUPPORT"}}
+  ]
+}

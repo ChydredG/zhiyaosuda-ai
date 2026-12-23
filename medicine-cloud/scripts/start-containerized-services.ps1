@@ -43,6 +43,7 @@ if (-not $Build) { $upArguments += '--no-build' }
 if ($LASTEXITCODE -ne 0) { throw "Container startup failed with exit code $LASTEXITCODE." }
 
 $applicationContainers = @(
+    'medicine-agent',
     'medicine-account-service',
     'medicine-catalog-service',
     'medicine-inventory-service',
@@ -78,6 +79,6 @@ if ($pending.Count -gt 0) {
 }
 
 & docker @baseArguments ps
-Write-Host 'All eight Java application containers are healthy.'
+Write-Host 'The Python Agent and all eight Java application containers are healthy.'
 Write-Host 'Gateway: http://127.0.0.1:9000'
 
